@@ -20,8 +20,9 @@ for (const question of allQuestions) {
     errors.push(`${question.id}: topic '${question.topic}' is missing from the filter catalog.`);
   }
 
-  if (!Array.isArray(question.examples) || question.examples.length < 2) {
-    errors.push(`${question.id}: add at least two examples.`);
+  const minimumExamples = question.track === 'sql' ? 1 : 2;
+  if (!Array.isArray(question.examples) || question.examples.length < minimumExamples) {
+    errors.push(question.id + ': add at least ' + minimumExamples + ' example(s).');
   } else {
     for (const [index, example] of question.examples.entries()) {
       if (typeof example.input !== 'string' || !example.input.trim() || typeof example.output !== 'string' || !example.output.trim()) {
@@ -31,6 +32,16 @@ for (const question of allQuestions) {
   }
 
   if (question.track === 'sql') {
+    if (!Array.isArray(question.examples) || question.examples.length !== 1) {
+      errors.push(question.id + ': expose exactly one SQL example.');
+    }
+    if (!Array.isArray(question.sqlTestCases) || question.sqlTestCases.length !== 3) {
+      errors.push(question.id + ': add exactly three SQL test cases.');
+    } else if (question.sqlTestCases.filter((testCase) => testCase.hidden).length !== 2) {
+      errors.push(question.id + ': exactly two SQL test cases must be hidden.');
+    } else if (question.sqlTestCases.some((testCase) => typeof testCase.schemaSql !== 'string' || typeof testCase.hidden !== 'boolean')) {
+      errors.push(question.id + ': each SQL test case needs a schema and visibility flag.');
+    }
     if (typeof question.starterCode !== 'string' || !question.schemaSql || !question.expectedQuery) {
       errors.push(`${question.id}: SQL questions need starter code, schema SQL, and an expected query.`);
     }

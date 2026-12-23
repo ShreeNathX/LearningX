@@ -147,6 +147,25 @@ export function ConsoleOutput({
               )}
             </div>
 
+            {isSql && result.results?.length > 0 && (
+              <div className="flex flex-wrap gap-2" aria-label="SQL test case results">
+                {result.results.map((testCase) => (
+                  <span
+                    key={testCase.testIndex}
+                    className={'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] ' + (
+                      testCase.passed
+                        ? 'border-emerald-800/50 bg-emerald-950/30 text-emerald-300'
+                        : 'border-rose-800/50 bg-rose-950/30 text-rose-300'
+                    )}
+                  >
+                    {testCase.passed ? <CheckCircle className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
+                    {testCase.hidden ? 'Hidden test ' : 'Visible example '}
+                    {testCase.testIndex}: {testCase.passed ? 'Passed' : 'Failed'}
+                  </span>
+                ))}
+              </div>
+            )}
+
             {/* SQL Table Results Diff */}
             {isSql && result.userResult && (
               <div className="space-y-4">

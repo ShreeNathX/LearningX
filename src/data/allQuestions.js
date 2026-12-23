@@ -4,14 +4,37 @@ import { sqlQuestions } from './sqlQuestions.js';
 import { analystSqlQuestions } from './analystSqlQuestions.js';
 import { analystSqlAdvancedQuestions } from './analystSqlAdvancedQuestions.js';
 import { sqlPracticeQuestions } from './sqlPracticeQuestions.js';
+import { sqlExamples } from './sqlExamples.js';
+import { sqlTestCases } from './sqlTestCases.js';
 
-export const allQuestions = [
-  ...programmingQuestions,
-  ...dsaQuestions,
+function createOnlySchema(schemaSql) {
+  return schemaSql.split(';')
+    .map((statement) => statement.trim())
+    .filter((statement) => /^CREATE TABLE\b/i.test(statement))
+    .map((statement) => statement + ';')
+    .join('\n\n');
+}
+
+const sqlQuestionsWithExamples = [
   ...sqlQuestions,
   ...analystSqlQuestions,
   ...analystSqlAdvancedQuestions,
   ...sqlPracticeQuestions
+].map((question) => ({
+  ...question,
+  examples: [sqlExamples[question.id]],
+  sqlTestCases: sqlTestCases[question.id]?.map((testCase) => ({
+    schemaSql: testCase.kind === 'full'
+      ? question.schemaSql
+      : createOnlySchema(question.schemaSql) + (testCase.kind === 'single-row' && testCase.insertSql ? '\n\n' + testCase.insertSql : ''),
+    hidden: testCase.hidden
+  }))
+}));
+
+export const allQuestions = [
+  ...programmingQuestions,
+  ...dsaQuestions,
+  ...sqlQuestionsWithExamples
 ];
 
 export const getQuestionById = (id) => {

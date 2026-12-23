@@ -225,8 +225,14 @@ export function ProblemArena({
     try {
       let res;
       if (isSql) {
-        res = await executeSqlQuery(code, problem.schemaSql, problem.expectedQuery, problem.resultQuery);
-        res.testScope = 'Full SQL check';
+        const testCases = isSubmit
+          ? problem.sqlTestCases
+          : problem.sqlTestCases?.slice(0, 1);
+        res = await executeSqlQuery(code, problem.schemaSql, problem.expectedQuery, problem.resultQuery, testCases);
+        const hiddenCount = testCases?.filter((testCase) => testCase.hidden).length || 0;
+        res.testScope = isSubmit
+          ? (testCases?.length || 1) + ' SQL test cases (' + hiddenCount + ' hidden)'
+          : '1 visible SQL test case';
       } else {
         // Run provides fast feedback; Submit verifies every stored case.
         const allTests = problem.testCases || [];
@@ -481,7 +487,7 @@ export function ProblemArena({
                           </button>
                         </div>
                         <pre className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-300/90 overflow-x-auto whitespace-pre-wrap">
-                          {problem.schemaSql.trim()}
+                          {formatSqlStatements(problem.schemaSql)}
                         </pre>
                       </div>
                     )}
@@ -819,6 +825,10 @@ function SqlExampleOutput({ output }) {
       })}
     </div>
   );
+}
+
+function formatSqlStatements(sql) {
+  return String(sql || '').trim().replace(/;\s*(?=\S)/g, ';\n\n');
 }
 
 export default ProblemArena;

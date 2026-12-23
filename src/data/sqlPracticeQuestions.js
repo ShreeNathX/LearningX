@@ -1,5 +1,3 @@
-import { sqlPracticeExamples } from './sqlPracticeExamples.js';
-
 const practiceSchemaSql = [
   "CREATE TABLE Employees (employee_id INTEGER PRIMARY KEY, employee_name TEXT NOT NULL, salary REAL, department_id INTEGER, hire_date TEXT, manager_id INTEGER);",
   "INSERT INTO Employees VALUES (1,'Aarav',72000,101,'2018-01-10',NULL),(2,'Aisha',45000,101,'2021-08-15',1),(3,'Amara',60000,101,'2024-03-02',1),(4,'Ben',40000,102,'2019-04-12',NULL),(5,'Beatrice',90000,102,'2022-06-20',4),(6,'Carlos',55000,102,'2023-02-05',5),(7,'Diana',50000,103,'2020-11-29',NULL),(8,'Ethan',30000,103,'2024-05-15',7),(9,'Farah',NULL,103,'2025-01-02',7),(10,'Grace',-100,104,'2017-04-20',NULL),(11,'Hannah',50000,104,'2025-07-01',10),(12,'Mira',45000,999,'2025-09-10',11),(13,'Alex',38000,101,'2024-07-12',1),(14,'Jaya',52000,101,date('now','-2 months'),1);",
@@ -271,7 +269,7 @@ function buildQuestion(topicSet, entry, index) {
     solution: query,
     hints: [hint, 'Inspect the supplied sample rows in Database Tables and use Run to check your result.'],
     ...(resultQuery ? { resultQuery } : {}),
-    examples: sqlPracticeExamples[id]
+    examples: []
   };
 }
 

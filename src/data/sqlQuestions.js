@@ -873,7 +873,7 @@ export const sqlQuestions = [
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
     ],
-    "solution": "SELECT 'Low Salary' as category, SUM(income < 20000) as accounts_count FROM Accounts UNION SELECT 'Average Salary', SUM(income BETWEEN 20000 AND 50000) FROM Accounts UNION SELECT 'High Salary', SUM(income > 50000) FROM Accounts;",
+    "solution": "SELECT 'Low Salary' as category, COALESCE(SUM(income < 20000), 0) as accounts_count FROM Accounts UNION SELECT 'Average Salary', COALESCE(SUM(income BETWEEN 20000 AND 50000), 0) FROM Accounts UNION SELECT 'High Salary', COALESCE(SUM(income > 50000), 0) FROM Accounts;",
     "explanation": "Executed against SQLite WASM database with verification against optimal solution query.",
     "examples": [
       {

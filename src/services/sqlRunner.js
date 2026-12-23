@@ -1,7 +1,7 @@
 const LOAD_TIMEOUT_MS = 30000;
 const SQL_TIMEOUT_MS = 5000;
 
-export function executeSqlQuery(userQuery, schemaSql, expectedQuery, resultQuery = '') {
+export function executeSqlQuery(userQuery, schemaSql, expectedQuery, resultQuery = '', testCases = []) {
   const startTime = performance.now();
   if (!userQuery?.trim()) {
     return Promise.resolve(failure('SQL editor is empty. Please enter your SQL query.', startTime));
@@ -30,7 +30,7 @@ export function executeSqlQuery(userQuery, schemaSql, expectedQuery, resultQuery
         finish(data.result);
       };
       sqlWorker.onerror = () => finish(failure('The SQL worker stopped unexpectedly. Please try again.', startTime));
-      sqlWorker.postMessage({ userQuery, schemaSql, expectedQuery, resultQuery });
+      sqlWorker.postMessage({ userQuery, schemaSql, expectedQuery, resultQuery, testCases });
     } catch (error) {
       finish(failure(`Unable to start the SQL worker: ${error?.message || error}`, startTime));
     }
