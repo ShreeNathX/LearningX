@@ -109,7 +109,9 @@ export function ProblemList({
   const pickRandomProblem = () => {
     if (filteredQuestions.length === 0) return;
     const essentials = filteredQuestions.filter((question) => CORE_INTERVIEW_IDS.has(question.id));
-    const candidates = essentials.length ? essentials : filteredQuestions;
+    const candidates = currentTrack === 'sql' && !coreOnly
+      ? filteredQuestions
+      : essentials.length ? essentials : filteredQuestions;
     const unsolved = candidates.filter((question) => !solvedSet.has(question.id));
     const pool = unsolved.length ? unsolved : candidates;
     onSelectProblem(pool[Math.floor(Math.random() * pool.length)]);

@@ -3,13 +3,15 @@ import { dsaQuestions } from './dsaQuestions.js';
 import { sqlQuestions } from './sqlQuestions.js';
 import { analystSqlQuestions } from './analystSqlQuestions.js';
 import { analystSqlAdvancedQuestions } from './analystSqlAdvancedQuestions.js';
+import { sqlPracticeQuestions } from './sqlPracticeQuestions.js';
 
 export const allQuestions = [
   ...programmingQuestions,
   ...dsaQuestions,
   ...sqlQuestions,
   ...analystSqlQuestions,
-  ...analystSqlAdvancedQuestions
+  ...analystSqlAdvancedQuestions,
+  ...sqlPracticeQuestions
 ];
 
 export const getQuestionById = (id) => {

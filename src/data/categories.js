@@ -25,5 +25,14 @@ export const TOPIC_TAGS = [
   'Aggregation',
   'Joins & Subqueries',
   'Window Functions',
-  'CTEs & Advanced SQL'
+  'CTEs & Advanced SQL',
+  'SQL Fundamentals',
+  'Aggregate Functions',
+  'GROUP BY & HAVING',
+  'Joins',
+  'Subqueries & EXISTS',
+  'CASE & Set Operators',
+  'CTEs',
+  'String & Date Functions',
+  'Data Cleaning & Analytics'
 ];

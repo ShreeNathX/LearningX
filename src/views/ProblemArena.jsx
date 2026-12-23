@@ -501,7 +501,7 @@ export function ProblemArena({
                               <span className="text-slate-500 font-sans block text-[10px] uppercase font-semibold">
                                 Input:
                               </span>
-                              <span className="text-slate-200 whitespace-pre-wrap">{ex.input}</span>
+                              {isSql ? <SqlExampleOutput output={ex.input} /> : <span className="text-slate-200 whitespace-pre-wrap">{ex.input}</span>}
                             </div>
                             <div>
                               <span className="text-slate-500 font-sans block text-[10px] uppercase font-semibold">
@@ -778,28 +778,47 @@ export function ProblemArena({
   );
 }
 
-export default ProblemArena;
-
 function SqlExampleOutput({ output }) {
-  const lines = String(output || '').split(/\r?\n/).filter((line) => line.trim());
-  if (lines.length === 0 || !lines[0].includes('|')) {
+  const sections = String(output || '').split(/\r?\n\s*\r?\n/).map((section) =>
+    section.split(/\r?\n/).filter((line) => line.trim())
+  ).filter((lines) => lines.length);
+  if (!sections.some((lines) => lines.some((line) => line.includes('|')))) {
     return <pre className="text-emerald-400 whitespace-pre-wrap font-mono">{output}</pre>;
   }
 
-  const columns = lines[0].split('|').map((cell) => cell.trim());
-  const rows = lines.slice(1).map((line) => line.split('|').map((cell) => cell.trim()));
+  const parseRow = (line) => line.split('|').map((cell) => cell.trim()).filter((cell, index, cells) =>
+    !(cell === '' && (index === 0 || index === cells.length - 1))
+  );
+
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950/80">
-      <table className="sql-table min-w-max" aria-label="Example query output">
-        <thead><tr>{columns.map((column, index) => <th key={`${column}-${index}`}>{column}</th>)}</tr></thead>
-        <tbody>
-          {rows.map((row, rowIndex) => row.length === 1 && columns.length > 1 ? (
-            <tr key={rowIndex}><td colSpan={columns.length} style={{ color: '#34d399' }}>{row[0]}</td></tr>
-          ) : (
-            <tr key={rowIndex}>{columns.map((_, columnIndex) => <td key={columnIndex} style={{ color: '#34d399' }}>{row[columnIndex] ?? ''}</td>)}</tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="space-y-2">
+      {sections.map((section, sectionIndex) => {
+        const headerIndex = section.findIndex((line) => line.includes('|'));
+        if (headerIndex < 0) {
+          return <p key={sectionIndex} className="text-slate-400 whitespace-pre-wrap">{section.join('\n')}</p>;
+        }
+        const title = headerIndex > 0 ? section.slice(0, headerIndex).join(' ') : '';
+        const columns = parseRow(section[headerIndex]);
+        const rows = section.slice(headerIndex + 1).map(parseRow);
+
+        return (
+          <div key={sectionIndex} className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950/80">
+            {title && <div className="px-3 py-2 text-[11px] font-semibold text-slate-300">{title}</div>}
+            <table className="sql-table min-w-max" aria-label={title || 'Example query output'}>
+              <thead><tr>{columns.map((column, index) => <th key={index}>{column}</th>)}</tr></thead>
+              <tbody>
+                {rows.map((row, rowIndex) => row.length === 1 && row[0] === '(no rows)' ? (
+                  <tr key={rowIndex}><td colSpan={columns.length} className="text-slate-500 italic">{row[0]}</td></tr>
+                ) : (
+                  <tr key={rowIndex}>{columns.map((_, columnIndex) => <td key={columnIndex} className="text-emerald-300">{row[columnIndex] ?? ''}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      })}
     </div>
   );
 }
+
+export default ProblemArena;
