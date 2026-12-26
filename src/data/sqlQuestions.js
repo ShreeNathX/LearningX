@@ -16,7 +16,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT MAX(salary) AS SecondHighestSalary FROM Employee WHERE salary < (SELECT MAX(salary) FROM Employee);",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -53,7 +53,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT email FROM Person GROUP BY email HAVING COUNT(email) > 1;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -92,7 +92,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT e.name AS Employee FROM Employee e JOIN Employee m ON e.managerId = m.id WHERE e.salary > m.salary;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -136,7 +136,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT c.name AS Customers FROM Customers c LEFT JOIN Orders o ON c.id = o.customerId WHERE o.customerId IS NULL;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -182,7 +182,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT d.name AS Department, e.name AS Employee, e.salary AS Salary FROM Employee e JOIN Department d ON e.departmentId = d.id WHERE (e.departmentId, e.salary) IN (SELECT departmentId, MAX(salary) FROM Employee GROUP BY departmentId);",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -219,7 +219,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT MIN(id) AS id, email FROM Person GROUP BY email ORDER BY id;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -257,7 +257,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT w1.id FROM Weather w1 JOIN Weather w2 ON date(w1.recordDate, '-1 day') = w2.recordDate WHERE w1.temperature > w2.temperature;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -297,7 +297,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT name, population, area FROM World WHERE area >= 3000000 OR population >= 25000000;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -334,7 +334,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT class FROM Courses GROUP BY class HAVING COUNT(student) >= 5;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -373,7 +373,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT id, movie, description, rating FROM Cinema WHERE id % 2 = 1 AND description != 'boring' ORDER BY rating DESC;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -412,7 +412,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT id, name, CASE WHEN sex = 'm' THEN 'f' ELSE 'm' END AS sex, salary FROM Salary;",
     "resultQuery": "SELECT id, name, sex, salary FROM Salary;",
     "hints": [
@@ -459,7 +459,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT p.product_name, s.year, s.price FROM Sales s JOIN Product p ON s.product_id = p.product_id;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -507,7 +507,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT p.product_id, ROUND(1.0 * SUM(p.price * u.units) / SUM(u.units), 2) AS average_price FROM Prices p JOIN UnitsSold u ON p.product_id = u.product_id AND u.purchase_date BETWEEN p.start_date AND p.end_date GROUP BY p.product_id;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -551,7 +551,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT p.project_id, ROUND(AVG(e.experience_years), 2) AS average_years FROM Project p JOIN Employee e ON p.employee_id = e.employee_id GROUP BY p.project_id;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -601,7 +601,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT s.student_id, s.student_name, sub.subject_name, COUNT(e.subject_name) AS attended_exams FROM Students s CROSS JOIN Subjects sub LEFT JOIN Examinations e ON s.student_id = e.student_id AND sub.subject_name = e.subject_name GROUP BY s.student_id, s.student_name, sub.subject_name ORDER BY s.student_id, sub.subject_name;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -639,7 +639,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT m.name FROM Employee e JOIN Employee m ON e.managerId = m.id GROUP BY e.managerId HAVING COUNT(e.id) >= 5;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -683,7 +683,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT s.user_id, ROUND(AVG(CASE WHEN c.action = 'confirmed' THEN 1.0 ELSE 0.0 END), 2) AS confirmation_rate FROM Signups s LEFT JOIN Confirmations c ON s.user_id = c.user_id GROUP BY s.user_id;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -721,7 +721,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT x, y, z, CASE WHEN x + y > z AND x + z > y AND y + z > x THEN 'Yes' ELSE 'No' END AS triangle FROM Triangle;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -757,7 +757,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT MAX(num) AS num FROM (SELECT num FROM MyNumbers GROUP BY num HAVING COUNT(num) = 1);",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -794,7 +794,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT DISTINCT l1.num AS ConsecutiveNums FROM Logs l1 JOIN Logs l2 ON l1.id = l2.id - 1 JOIN Logs l3 ON l1.id = l3.id - 2 WHERE l1.num = l2.num AND l2.num = l3.num;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -831,7 +831,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT score, DENSE_RANK() OVER (ORDER BY score DESC) AS rank FROM Scores ORDER BY score DESC;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -868,7 +868,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT 'Low Salary' AS category, COUNT(CASE WHEN income < 20000 THEN 1 END) AS accounts_count FROM Accounts UNION ALL SELECT 'Average Salary', COUNT(CASE WHEN income >= 20000 AND income <= 50000 THEN 1 END) FROM Accounts UNION ALL SELECT 'High Salary', COUNT(CASE WHEN income > 50000 THEN 1 END) FROM Accounts;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -906,7 +906,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT activity_date AS day, COUNT(DISTINCT user_id) AS active_users FROM Activity WHERE activity_date BETWEEN '2019-06-28' AND '2019-07-27' GROUP BY activity_date;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -945,7 +945,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT event_day AS day, emp_id, SUM(out_time - in_time) AS total_time FROM Employees GROUP BY event_day, emp_id;",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
@@ -983,7 +983,7 @@ export const sqlQuestions = [
         ]
       }
     ],
-    "starterCode": "-- Write your SQL query below\\n",
+    "starterCode": "-- Write your SQL query below\n",
     "expectedQuery": "SELECT product_id FROM Products WHERE low_fats = 'Y' AND recyclable = 'Y';",
     "hints": [
       "Check table relationships, joins, aggregation clauses, and column aliases."
