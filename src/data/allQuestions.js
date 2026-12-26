@@ -20,16 +20,19 @@ const sqlQuestionsWithExamples = [
   ...analystSqlQuestions,
   ...analystSqlAdvancedQuestions,
   ...sqlPracticeQuestions
-].map((question) => ({
-  ...question,
-  examples: [sqlExamples[question.id]],
-  sqlTestCases: sqlTestCases[question.id]?.map((testCase) => ({
-    schemaSql: testCase.kind === 'full'
-      ? question.schemaSql
-      : createOnlySchema(question.schemaSql) + (testCase.kind === 'single-row' && testCase.insertSql ? '\n\n' + testCase.insertSql : ''),
+].map((question) => {
+  const schema = createOnlySchema(question.schemaSql);
+  const cases = sqlTestCases[question.id]?.map((testCase) => ({
+    schemaSql: schema + (testCase.insertSql ? '\n\n' + testCase.insertSql : ''),
     hidden: testCase.hidden
-  }))
-}));
+  }));
+  return {
+    ...question,
+    schemaSql: cases?.[0]?.schemaSql || question.schemaSql,
+    examples: [sqlExamples[question.id]],
+    sqlTestCases: cases
+  };
+});
 
 export const allQuestions = [
   ...programmingQuestions,

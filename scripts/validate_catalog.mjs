@@ -35,6 +35,23 @@ for (const question of allQuestions) {
     if (!Array.isArray(question.examples) || question.examples.length !== 1) {
       errors.push(question.id + ': expose exactly one SQL example.');
     }
+    const example = question.examples?.[0];
+    if (example?.input && example?.output) {
+      const tables = example.input.split('\n\n').filter((block) => block.startsWith('Table:'));
+      if (tables.some((table) => {
+        const rows = table.split('\n').length - 2;
+        return rows < 10 || rows > 15;
+      })) {
+        errors.push(question.id + ': each example input table needs 10 to 15 rows.');
+      }
+      const outputRows = example.output.split('\n').slice(2);
+      if (!outputRows.some((row) => row.split('|').some((cell) => {
+        const value = cell.trim();
+        return value && value !== 'NULL' && value !== '(no rows)';
+      }))) {
+        errors.push(question.id + ': choose an example with a meaningful output.');
+      }
+    }
     if (!Array.isArray(question.sqlTestCases) || question.sqlTestCases.length !== 3) {
       errors.push(question.id + ': add exactly three SQL test cases.');
     } else if (question.sqlTestCases.filter((testCase) => testCase.hidden).length !== 2) {
