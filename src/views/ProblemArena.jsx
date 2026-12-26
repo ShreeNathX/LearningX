@@ -278,17 +278,18 @@ export function ProblemArena({
     });
   };
 
-  // Keyboard shortcut Ctrl+Enter to run
+  // Capture the shortcut before the editor handles Enter.
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !e.isComposing) {
         e.preventDefault();
-        executeCode(false);
+        e.stopPropagation();
+        if (!e.repeat) executeCode(false);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [code, activeLanguage, isSql, problem]);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [executeCode]);
 
   const copySolutionText = (text) => {
     navigator.clipboard.writeText(text);
