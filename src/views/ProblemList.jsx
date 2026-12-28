@@ -41,9 +41,10 @@ export function ProblemList({
   const interviewIds = useMemo(() => getInterviewQuestionIds(questions), [questions]);
   const topics = useMemo(() => ['All', ...new Set(questions
     .filter((q) => currentTrack === 'all' || q.track === currentTrack)
+    .filter((q) => !coreOnly || interviewIds.has(q.id))
     .map((q) => q.topic)
     .filter(Boolean))].sort((a, b) => a === 'All' ? -1 : b === 'All' ? 1 : a.localeCompare(b)),
-  [questions, currentTrack]);
+  [questions, currentTrack, coreOnly, interviewIds]);
 
   // Filter the catalog before rendering it.
   const filteredQuestions = useMemo(() => {
@@ -257,31 +258,16 @@ export function ProblemList({
 
       {/* Filter and Search Bar */}
       <div className="w-full min-w-0 space-y-4">
-        <button
-          type="button"
-          onClick={() => setCoreOnly((current) => !current)}
-          aria-pressed={coreOnly}
-          className={`w-full rounded-xl border p-4 text-left transition-colors ${coreOnly
-            ? 'border-cyan-500 bg-cyan-950/60'
-            : 'border-slate-800 bg-slate-900 hover:border-cyan-700'}`}
-        >
-          <span className="block text-sm font-semibold text-cyan-300">
-            {coreOnly ? 'Interview practice · Show all questions' : 'Interview practice'}
-          </span>
-          <span className="mt-1 block text-xs text-slate-400">
-            Common Python, DSA and SQL patterns, grouped by topic and ordered from Easy to Hard.
-          </span>
-        </button>
-        
         {/* Track Pills */}
         <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 scrollbar-none">
           {TRACKS.map((t) => {
-            const active = currentTrack === t.id;
+            const active = !coreOnly && currentTrack === t.id;
             return (
               <button
                 key={t.id}
                 onClick={() => {
                   setSelectedTopic('All');
+                  setCoreOnly(false);
                   onSelectTrack(t.id);
                 }}
                 className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-2 ${
@@ -302,7 +288,33 @@ export function ProblemList({
               </button>
             );
           })}
+          <button
+            type="button"
+            aria-pressed={coreOnly}
+            onClick={() => {
+              setCoreOnly(true);
+              onSelectTrack('all');
+              setSelectedTopic('All');
+              setSelectedDifficulty('All');
+              setSearchQuery('');
+              setFilterSolved('all');
+              setShowStarredOnly(false);
+            }}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-2 ${coreOnly
+              ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/25'
+              : 'bg-slate-900/90 text-slate-400 hover:text-slate-200 hover:bg-slate-800/80 border border-slate-800'}`}
+          >
+            <span>Interview Practice</span>
+            <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${coreOnly ? 'bg-cyan-600 text-white' : 'bg-slate-800 text-slate-400'}`}>
+              {interviewIds.size}
+            </span>
+          </button>
         </div>
+        {coreOnly && (
+          <p className="text-xs text-slate-400">
+            Selected Python, DSA and SQL interview questions, grouped by topic and difficulty.
+          </p>
+        )}
 
         {/* Secondary Filter Controls */}
         <div className="w-full min-w-0 glass-card rounded-2xl p-3 sm:p-4 border border-slate-800 flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">

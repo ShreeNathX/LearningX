@@ -2,7 +2,17 @@
 const preferred = new Set([
   'prog-02', 'prog-07', 'prog-08', 'prog-11', 'prog-12', 'prog-13', 'prog-16', 'prog-17', 'prog-19', 'prog-20', 'prog-37', 'prog-40', 'prog-48', 'prog-49', 'prog-75',
   'dsa-01', 'dsa-02', 'dsa-03', 'dsa-04', 'dsa-05', 'dsa-06', 'dsa-07', 'dsa-08', 'dsa-11', 'dsa-13', 'dsa-16', 'dsa-18', 'dsa-20', 'dsa-21', 'dsa-23', 'dsa-27', 'dsa-29', 'dsa-30', 'dsa-31', 'dsa-33', 'dsa-34', 'dsa-37', 'dsa-38', 'dsa-41', 'dsa-43', 'dsa-56', 'dsa-57', 'dsa-58',
-  'sql-01', 'sql-02', 'sql-03', 'sql-04', 'sql-05', 'sql-07', 'sql-08', 'sql-10', 'sql-13', 'sql-15', 'sql-17', 'sql-20', 'sql-21', 'sql-28', 'sql-30', 'sql-33', 'sql-35', 'sql-54', 'sql-55'
+  'sql-01', 'sql-02', 'sql-03', 'sql-04', 'sql-05', 'sql-07', 'sql-08', 'sql-10', 'sql-13', 'sql-15', 'sql-17', 'sql-20', 'sql-21', 'sql-28', 'sql-30', 'sql-33', 'sql-35', 'sql-54', 'sql-55',
+  'sql-practice-010', 'sql-practice-011', 'sql-practice-015',
+  'sql-practice-024', 'sql-practice-029', 'sql-practice-031', 'sql-practice-036',
+  'sql-practice-038', 'sql-practice-041', 'sql-practice-046', 'sql-practice-052',
+  'sql-practice-053', 'sql-practice-054', 'sql-practice-056', 'sql-practice-057',
+  'sql-practice-060', 'sql-practice-061', 'sql-practice-065', 'sql-practice-067',
+  'sql-practice-069', 'sql-practice-071', 'sql-practice-076', 'sql-practice-081',
+  'sql-practice-085', 'sql-practice-096', 'sql-practice-098', 'sql-practice-103',
+  'sql-practice-107', 'sql-practice-108', 'sql-practice-111', 'sql-practice-112',
+  'sql-practice-113', 'sql-practice-117', 'sql-practice-120', 'sql-practice-135',
+  'sql-practice-141', 'sql-practice-146', 'sql-practice-149'
 ]);
 
 const trackOrder = ['python', 'dsa', 'sql'];
@@ -27,18 +37,7 @@ export function comparePracticeQuestions(a, b) {
 }
 
 export function getInterviewQuestionIds(questions) {
-  const groups = new Map();
-  for (const question of questions) {
-    const key = question.track + ':' + question.topic + ':' + question.difficulty;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(question);
-  }
-  const ids = new Set();
-  for (const group of groups.values()) {
-    const selected = [...group].sort((a, b) => Number(preferred.has(b.id)) - Number(preferred.has(a.id)));
-    for (const question of selected.slice(0, 3)) ids.add(question.id);
-  }
-  return ids;
+  return new Set(questions.filter((question) => preferred.has(question.id)).map((question) => question.id));
 }
 
 export function interviewSection(question) {
