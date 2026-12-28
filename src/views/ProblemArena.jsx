@@ -522,6 +522,9 @@ export function ProblemArena({
                             key={idx}
                             className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/90 space-y-2 text-xs font-mono"
                           >
+                            <h3 className="font-sans text-sm font-semibold text-slate-200">
+                              Example {idx + 1}
+                            </h3>
                             <div>
                               <span className="text-slate-500 font-sans block text-[10px] uppercase font-semibold">
                                 Input:
