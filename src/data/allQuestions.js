@@ -6,6 +6,8 @@ import { analystSqlAdvancedQuestions } from './analystSqlAdvancedQuestions.js';
 import { sqlPracticeQuestions } from './sqlPracticeQuestions.js';
 import { sqlExamples } from './sqlExamples.js';
 import { sqlTestCases } from './sqlTestCases.js';
+import { getPracticeHint } from './practiceHints.js';
+import { getQuestionTopic } from './questionCategories.js';
 
 function createOnlySchema(schemaSql) {
   return schemaSql.split(';')
@@ -38,7 +40,14 @@ export const allQuestions = [
   ...programmingQuestions,
   ...dsaQuestions,
   ...sqlQuestionsWithExamples
-];
+].map((question) => {
+  const hint = getPracticeHint(question.id);
+  return {
+    ...question,
+    topic: getQuestionTopic(question),
+    hints: hint ? [hint] : question.hints
+  };
+});
 
 export const getQuestionById = (id) => {
   return allQuestions.find((q) => q.id === id);

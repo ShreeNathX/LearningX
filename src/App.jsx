@@ -10,6 +10,7 @@ const ProblemArena = lazy(() =>
 export function App() {
   const [currentTrack, setCurrentTrack] = useState('all');
   const [activeProblem, setActiveProblem] = useState(null);
+  const [navigationProblems, setNavigationProblems] = useState([]);
   const [userData, setUserData] = useState(loadUserData());
   const [questions, setQuestions] = useState(null);
   const [catalogError, setCatalogError] = useState(null);
@@ -47,6 +48,9 @@ export function App() {
         const problemId = hash.replace('#problem/', '');
         const found = questions.find((q) => q.id === problemId);
         if (found) {
+          setNavigationProblems((current) => current.some((q) => q.id === found.id)
+            ? current
+            : questions.filter((q) => q.track === found.track));
           setActiveProblem(found);
           return;
         }
@@ -59,7 +63,8 @@ export function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, [questions]);
 
-  const handleSelectProblem = (problem) => {
+  const handleSelectProblem = (problem, filteredProblems) => {
+    if (filteredProblems) setNavigationProblems(filteredProblems);
     window.location.hash = `#problem/${problem.id}`;
     setActiveProblem(problem);
   };
@@ -109,23 +114,24 @@ export function App() {
             </div>
           }
         >
-          {activeProblem ? (
-            <ProblemArena
-              key={activeProblem.id}
-              problem={activeProblem}
-              allProblems={questions}
-              userData={userData}
-              onBack={handleNavigateHome}
-              onNavigateProblem={handleSelectProblem}
-              onUserDataUpdate={refreshUserData}
-            />
-          ) : (
+          <div hidden={!!activeProblem}>
             <ProblemList
               questions={questions}
               userData={userData}
               onSelectProblem={handleSelectProblem}
               currentTrack={currentTrack}
               onSelectTrack={setCurrentTrack}
+              onUserDataUpdate={refreshUserData}
+            />
+          </div>
+          {activeProblem && (
+            <ProblemArena
+              key={activeProblem.id}
+              problem={activeProblem}
+              allProblems={navigationProblems}
+              userData={userData}
+              onBack={handleNavigateHome}
+              onNavigateProblem={handleSelectProblem}
               onUserDataUpdate={refreshUserData}
             />
           )}

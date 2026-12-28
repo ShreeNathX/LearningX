@@ -11,16 +11,10 @@ import {
   Code2,
   BriefcaseBusiness,
 } from 'lucide-react';
-import { TRACKS, DIFFICULTIES, TOPIC_TAGS } from '../data/categories';
+import { TRACKS } from '../data/categories';
+import { compareInterviewQuestions, getInterviewQuestionIds, interviewSection } from '../data/interviewPractice';
 import { toggleStarProblem } from '../services/storage';
 import { DataAnalystPrep } from './DataAnalystPrep';
-
-// A compact rotation of common interview patterns already covered by the catalog.
-const CORE_INTERVIEW_IDS = new Set([
-  'prog-02', 'prog-07', 'prog-08', 'prog-11', 'prog-12', 'prog-13', 'prog-16', 'prog-17', 'prog-19', 'prog-20', 'prog-37', 'prog-40', 'prog-48', 'prog-49', 'prog-75',
-  'dsa-01', 'dsa-02', 'dsa-03', 'dsa-04', 'dsa-05', 'dsa-06', 'dsa-07', 'dsa-08', 'dsa-11', 'dsa-13', 'dsa-16', 'dsa-18', 'dsa-20', 'dsa-21', 'dsa-23', 'dsa-27', 'dsa-29', 'dsa-30', 'dsa-31', 'dsa-33', 'dsa-34', 'dsa-37', 'dsa-38', 'dsa-41', 'dsa-43', 'dsa-56', 'dsa-57', 'dsa-58',
-  'sql-01', 'sql-02', 'sql-03', 'sql-04', 'sql-05', 'sql-07', 'sql-13', 'sql-15', 'sql-17', 'sql-20', 'sql-21', 'sql-28', 'sql-30', 'sql-33', 'sql-35', 'sql-54', 'sql-55'
-]);
 
 export function ProblemList({ 
   questions, 
@@ -44,10 +38,16 @@ export function ProblemList({
     return new Set(Object.keys(userData.solved || {}).filter((id) => availableIds.has(id)));
   }, [questions, userData.solved]);
   const starredSet = useMemo(() => new Set(userData.starred || []), [userData.starred]);
+  const interviewIds = useMemo(() => getInterviewQuestionIds(questions), [questions]);
+  const topics = useMemo(() => ['All', ...new Set(questions
+    .filter((q) => currentTrack === 'all' || q.track === currentTrack)
+    .map((q) => q.topic)
+    .filter(Boolean))].sort((a, b) => a === 'All' ? -1 : b === 'All' ? 1 : a.localeCompare(b)),
+  [questions, currentTrack]);
 
   // Filter the catalog before rendering it.
   const filteredQuestions = useMemo(() => {
-    return questions.filter((q) => {
+    const matches = questions.filter((q) => {
       // Track filter
       if (currentTrack !== 'all' && q.track !== currentTrack) {
         return false;
@@ -70,7 +70,7 @@ export function ProblemList({
 
       // Starred filter
       if (showStarredOnly && !starredSet.has(q.id)) return false;
-      if (coreOnly && !CORE_INTERVIEW_IDS.has(q.id)) return false;
+      if (coreOnly && !interviewIds.has(q.id)) return false;
 
       // Search Query
       if (searchQuery.trim()) {
@@ -83,6 +83,7 @@ export function ProblemList({
 
       return true;
     });
+    return coreOnly ? matches.sort(compareInterviewQuestions) : matches;
   }, [
     questions, 
     currentTrack, 
@@ -92,6 +93,7 @@ export function ProblemList({
     showStarredOnly, 
     searchQuery, 
     coreOnly,
+    interviewIds,
     solvedSet, 
     starredSet
   ]);
@@ -108,13 +110,13 @@ export function ProblemList({
 
   const pickRandomProblem = () => {
     if (filteredQuestions.length === 0) return;
-    const essentials = filteredQuestions.filter((question) => CORE_INTERVIEW_IDS.has(question.id));
+    const essentials = filteredQuestions.filter((question) => interviewIds.has(question.id));
     const candidates = currentTrack === 'sql' && !coreOnly
       ? filteredQuestions
       : essentials.length ? essentials : filteredQuestions;
     const unsolved = candidates.filter((question) => !solvedSet.has(question.id));
     const pool = unsolved.length ? unsolved : candidates;
-    onSelectProblem(pool[Math.floor(Math.random() * pool.length)]);
+    onSelectProblem(pool[Math.floor(Math.random() * pool.length)], filteredQuestions);
   };
 
   // Stats calculation
@@ -133,7 +135,7 @@ export function ProblemList({
       userData={userData}
       sqlQuestions={questions.filter((question) => question.analystPrep)}
       onBack={() => setShowAnalystPrep(false)}
-      onSelectProblem={onSelectProblem}
+      onSelectProblem={(question) => onSelectProblem(question, questions.filter((q) => q.analystPrep))}
       onUserDataUpdate={onUserDataUpdate}
     />;
   }
@@ -255,6 +257,21 @@ export function ProblemList({
 
       {/* Filter and Search Bar */}
       <div className="w-full min-w-0 space-y-4">
+        <button
+          type="button"
+          onClick={() => setCoreOnly((current) => !current)}
+          aria-pressed={coreOnly}
+          className={`w-full rounded-xl border p-4 text-left transition-colors ${coreOnly
+            ? 'border-cyan-500 bg-cyan-950/60'
+            : 'border-slate-800 bg-slate-900 hover:border-cyan-700'}`}
+        >
+          <span className="block text-sm font-semibold text-cyan-300">
+            {coreOnly ? 'Interview practice · Show all questions' : 'Interview practice'}
+          </span>
+          <span className="mt-1 block text-xs text-slate-400">
+            Common Python, DSA and SQL patterns, grouped by topic and ordered from Easy to Hard.
+          </span>
+        </button>
         
         {/* Track Pills */}
         <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 scrollbar-none">
@@ -263,14 +280,17 @@ export function ProblemList({
             return (
               <button
                 key={t.id}
-                onClick={() => onSelectTrack(t.id)}
+                onClick={() => {
+                  setSelectedTopic('All');
+                  onSelectTrack(t.id);
+                }}
                 className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-2 ${
                   active
                     ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/25'
                     : 'bg-slate-900/90 text-slate-400 hover:text-slate-200 hover:bg-slate-800/80 border border-slate-800'
                 }`}
               >
-                <span>{t.name}</span>
+                <span>{coreOnly && t.id === 'python' ? 'Normal Python' : t.name}</span>
                 <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
                   active ? 'bg-cyan-600 text-white' : 'bg-slate-800 text-slate-400'
                 }`}>
@@ -316,11 +336,12 @@ export function ProblemList({
 
             {/* Topic Selector */}
             <select
+              aria-label="Filter by topic"
               value={selectedTopic}
               onChange={(e) => setSelectedTopic(e.target.value)}
               className="w-full sm:w-auto px-3 py-2 bg-slate-950/70 border border-slate-800 rounded-xl text-xs text-slate-300 focus:outline-none focus:border-cyan-500 cursor-pointer"
             >
-              {TOPIC_TAGS.map((top) => (
+              {topics.map((top) => (
                 <option key={top} value={top}>{top}</option>
               ))}
             </select>
@@ -335,19 +356,6 @@ export function ProblemList({
               <option value="solved">Solved Only</option>
               <option value="unsolved">Unsolved Only</option>
             </select>
-
-            {/* Starred Button Toggle */}
-            <button
-              onClick={() => setCoreOnly((current) => !current)}
-              aria-pressed={coreOnly}
-              className={`justify-center px-3 py-2 rounded-xl border text-xs transition-colors ${
-                coreOnly
-                  ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300'
-                  : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Core set ({CORE_INTERVIEW_IDS.size})
-            </button>
 
             <button
               onClick={() => setShowStarredOnly(!showStarredOnly)}
@@ -384,15 +392,29 @@ export function ProblemList({
             {filteredQuestions.map((q, idx) => {
               const isSolved = solvedSet.has(q.id);
               const isStarred = starredSet.has(q.id);
+              const previous = filteredQuestions[idx - 1];
+              const newTopic = coreOnly && (!previous || interviewSection(previous) !== interviewSection(q));
+              const newDifficulty = coreOnly && (newTopic || previous.difficulty !== q.difficulty);
 
               return (
+                <React.Fragment key={q.id}>
+                  {newTopic && (
+                    <div className="mt-4 border-b border-slate-700 pb-2">
+                      <p className="text-xs text-cyan-400">
+                        {TRACKS.find((track) => track.id === q.track)?.name}
+                      </p>
+                      <h2 className="text-lg font-semibold text-slate-100">{q.topic}</h2>
+                    </div>
+                  )}
+                  {newDifficulty && (
+                    <h3 className="mt-2 text-xs font-semibold text-slate-400">{q.difficulty}</h3>
+                  )}
                 <div
-                  key={q.id}
                   className="glass-card relative w-full min-w-0 rounded-xl p-3 sm:p-4 border border-slate-800/80 hover:border-cyan-500/40 flex items-center justify-between gap-2 sm:gap-4 group transition-all"
                 >
                   <button
                     type="button"
-                    onClick={() => onSelectProblem(q)}
+                    onClick={() => onSelectProblem(q, filteredQuestions)}
                     aria-label={`Open ${q.title}, ${q.difficulty} ${q.track} challenge`}
                     className="absolute inset-0 z-0 cursor-pointer rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
                   />
@@ -459,6 +481,7 @@ export function ProblemList({
                     <ChevronRight aria-hidden="true" className="w-4 h-4 text-slate-600 group-hover:text-cyan-400 group-hover:translate-x-0.5 transition-all" />
                   </div>
                 </div>
+                </React.Fragment>
               );
             })}
           </div>

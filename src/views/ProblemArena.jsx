@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Editor from '@monaco-editor/react';
+import { normalizeEditorComments } from '../utils/editorComments';
+import { TRACKS } from '../data/categories';
 import confetti from 'canvas-confetti';
 import { 
   Play, 
@@ -100,12 +102,12 @@ export function ProblemArena({
     const lang = isSql ? 'sql' : activeLanguage;
     const saved = getSavedCode(problem.id, lang);
     if (saved) {
-      setCode(saved);
+      setCode(normalizeEditorComments(saved));
     } else {
       if (isSql) {
-        setCode(problem.starterCode || '');
+        setCode(normalizeEditorComments(problem.starterCode));
       } else {
-        setCode(problem.starterCode?.[lang] || problem.starterCode?.python || '');
+        setCode(normalizeEditorComments(problem.starterCode?.[lang] || problem.starterCode?.python));
       }
     }
 
@@ -175,9 +177,9 @@ export function ProblemArena({
 
   const handleResetCode = () => {
     if (window.confirm('Reset code to default starter template?')) {
-      const defaultCode = isSql
+      const defaultCode = normalizeEditorComments(isSql
         ? problem.starterCode || ''
-        : problem.starterCode?.[activeLanguage] || problem.starterCode?.python || '';
+        : problem.starterCode?.[activeLanguage] || problem.starterCode?.python || '');
       setCode(defaultCode);
       if (!saveCode(problem.id, isSql ? 'sql' : activeLanguage, defaultCode)) {
         setStorageWarning('Your changes are open but could not be saved in this browser. Copy your code or notes before closing this page.');
@@ -374,6 +376,11 @@ export function ProblemArena({
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
+          {currentIndex >= 0 && (
+            <span className="text-[11px] text-slate-400 tabular-nums" aria-label="Position in question list">
+              {currentIndex + 1} / {allProblems.length}
+            </span>
+          )}
 
           {/* Next Problem */}
           <button
@@ -463,6 +470,17 @@ export function ProblemArena({
                 {/* 1. DESCRIPTION TAB */}
                 {activeLeftTab === 'desc' && (
                   <div className="space-y-6">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="text-slate-400">Category</span>
+                      <span className="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-slate-200">
+                        {TRACKS.find((track) => track.id === problem.track)?.name || problem.track}
+                      </span>
+                      {problem.topic && (
+                        <span className="rounded-lg border border-cyan-800/50 bg-cyan-950/30 px-2 py-1 text-cyan-300">
+                          {problem.topic}
+                        </span>
+                      )}
+                    </div>
                     {/* Statement */}
                     <div className="space-y-2">
                       <p className="text-sm text-slate-200 leading-relaxed font-sans whitespace-pre-wrap">
