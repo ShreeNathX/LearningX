@@ -114,7 +114,3 @@ export function validatePythonIndentation(source, tabSize = 4) {
 
   return diagnostics;
 }
-
-export function hasPythonIndentErrors(source, tabSize = 4) {
-  return validatePythonIndentation(source, tabSize).length > 0;
-}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Database, Table } from 'lucide-react';
+import { Table } from 'lucide-react';
 
 export function SqlTableViewer({ tables }) {
   if (!tables || tables.length === 0) {

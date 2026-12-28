@@ -22,11 +22,13 @@ const sqlOrder = [
   'CTEs', 'Window Functions', 'Data Cleaning & Analytics'
 ];
 const difficultyOrder = ['Easy', 'Medium', 'Hard'];
+const pythonOrder = ['Math & Logic', 'Arrays', 'Strings', 'Bit Manipulation', 'Hash Maps & Dicts', 'Two Pointers', 'Stack & Queue'];
+const dsaOrder = ['Arrays', 'Hash Maps & Dicts', 'Two Pointers', 'Stack & Queue', 'Binary Search', 'Sliding Window', 'Linked List', 'Trees & BST', 'Intervals', 'Graphs', 'Backtracking', 'Greedy', 'Dynamic Programming', 'Bit Manipulation'];
 
 function topicOrder(question) {
-  if (question.track !== 'sql') return 0;
-  const index = sqlOrder.indexOf(question.topic);
-  return index < 0 ? sqlOrder.length : index;
+  const order = { python: pythonOrder, dsa: dsaOrder, sql: sqlOrder }[question.track] || [];
+  const index = order.indexOf(question.topic);
+  return index < 0 ? order.length : index;
 }
 
 export function comparePracticeQuestions(a, b) {
@@ -44,13 +46,15 @@ export function interviewSection(question) {
   return question.track + ':' + question.topic;
 }
 
-export function mixQuestions(questions) {
-  const mixed = [...questions];
-  let seed = 42;
-  for (let index = mixed.length - 1; index > 0; index -= 1) {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    const other = seed % (index + 1);
-    [mixed[index], mixed[other]] = [mixed[other], mixed[index]];
-  }
-  return mixed;
+// Mix Python and DSA by learning stage. SQL follows the programming tracks.
+export function getLearningOrder(questions) {
+  return [...questions].sort((a, b) => {
+    if (a.track === 'sql' || b.track === 'sql') {
+      if (a.track !== b.track) return a.track === 'sql' ? 1 : -1;
+      return comparePracticeQuestions(a, b);
+    }
+    return topicOrder(a) - topicOrder(b)
+      || difficultyOrder.indexOf(a.difficulty) - difficultyOrder.indexOf(b.difficulty)
+      || trackOrder.indexOf(a.track) - trackOrder.indexOf(b.track);
+  });
 }

@@ -25,7 +25,7 @@ const isValidDateKey = (date) => {
 /**
  * Return YYYY-MM-DD in user's LOCAL timezone
  */
-export function getLocalDateString(dateObj = new Date()) {
+function getLocalDateString(dateObj = new Date()) {
   const year = dateObj.getFullYear();
   const month = String(dateObj.getMonth() + 1).padStart(2, '0');
   const day = String(dateObj.getDate()).padStart(2, '0');
@@ -53,7 +53,7 @@ export function loadUserData() {
   }
 }
 
-export function saveUserData(data) {
+function saveUserData(data) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     return true;

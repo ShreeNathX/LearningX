@@ -5,8 +5,6 @@ export const TRACKS = [
   { id: 'sql', name: 'SQL & Databases', icon: 'Database', color: '#fbbf24' },
 ];
 
-export const DIFFICULTIES = ['All', 'Easy', 'Medium', 'Hard'];
-
 export const TOPIC_TAGS = [
   'All',
   'Strings',

@@ -278,8 +278,3 @@ export const sqlPracticeQuestions = topicSets.flatMap((topicSet, topicIndex) =>
     buildQuestion(topicSet, entry, topicIndex * 15 + questionIndex + 1)
   )
 );
-
-export const sqlPracticeTopics = topicSets.map(({ topic, questions }) => ({
-  topic,
-  count: questions.length
-}));

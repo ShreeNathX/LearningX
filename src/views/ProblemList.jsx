@@ -1,18 +1,20 @@
 import React, { useState, useMemo } from 'react';
 import { 
   Search, 
+  CheckCircle2,
+  Circle,
   Star, 
   Sparkles, 
   Shuffle, 
   BookOpen, 
+  ChevronRight,
   Code2,
   BriefcaseBusiness,
 } from 'lucide-react';
 import { TRACKS } from '../data/categories';
-import { comparePracticeQuestions, getInterviewQuestionIds, interviewSection, mixQuestions } from '../data/interviewPractice';
+import { comparePracticeQuestions, getInterviewQuestionIds, interviewSection, getLearningOrder } from '../data/interviewPractice';
 import { toggleStarProblem } from '../services/storage';
 import { DataAnalystPrep } from './DataAnalystPrep';
-import { ChallengeRow } from '../components/ChallengeRow';
 
 export function ProblemList({ 
   questions, 
@@ -37,24 +39,33 @@ export function ProblemList({
   }, [questions, userData.solved]);
   const starredSet = useMemo(() => new Set(userData.starred || []), [userData.starred]);
   const interviewIds = useMemo(() => getInterviewQuestionIds(questions), [questions]);
-  const questionNumbers = useMemo(() => new Map(questions.map((q, index) => [q.id, index + 1])), [questions]);
-  const mixedQuestions = useMemo(() => mixQuestions(questions), [questions]);
+  const learningOrder = useMemo(() => getLearningOrder(questions), [questions]);
   const isMixed = currentTrack === 'all' && !coreOnly;
-  const topics = useMemo(() => ['All', ...new Set(questions
-    .filter((q) => currentTrack === 'all' || q.track === currentTrack)
-    .filter((q) => !coreOnly || interviewIds.has(q.id))
+  const catalogOrder = useMemo(() => coreOnly
+    ? questions.filter((q) => interviewIds.has(q.id)).sort(comparePracticeQuestions)
+    : learningOrder.filter((q) => currentTrack === 'all' || q.track === currentTrack),
+  [questions, learningOrder, currentTrack, coreOnly, interviewIds]);
+  const questionNumbers = useMemo(() => new Map(catalogOrder.map((q, index) => [q.id, index + 1])), [catalogOrder]);
+  const topicNumbers = useMemo(() => {
+    const numbers = new Map();
+    const counts = new Map();
+    for (const q of catalogOrder) {
+      const key = interviewSection(q);
+      if (!numbers.has(key)) {
+        const count = (counts.get(q.track) || 0) + 1;
+        counts.set(q.track, count);
+        numbers.set(key, count);
+      }
+    }
+    return numbers;
+  }, [catalogOrder]);
+  const topics = useMemo(() => ['All', ...new Set(catalogOrder
     .map((q) => q.topic)
-    .filter(Boolean))].sort((a, b) => a === 'All' ? -1 : b === 'All' ? 1 : a.localeCompare(b)),
-  [questions, currentTrack, coreOnly, interviewIds]);
+    .filter(Boolean))], [catalogOrder]);
 
   // Filter the catalog before rendering it.
   const filteredQuestions = useMemo(() => {
-    const matches = (isMixed ? mixedQuestions : questions).filter((q) => {
-      // Track filter
-      if (currentTrack !== 'all' && q.track !== currentTrack) {
-        return false;
-      }
-
+    return catalogOrder.filter((q) => {
       // Difficulty filter
       if (selectedDifficulty !== 'All' && q.difficulty !== selectedDifficulty) {
         return false;
@@ -72,7 +83,6 @@ export function ProblemList({
 
       // Starred filter
       if (showStarredOnly && !starredSet.has(q.id)) return false;
-      if (coreOnly && !interviewIds.has(q.id)) return false;
 
       // Search Query
       if (searchQuery.trim()) {
@@ -85,19 +95,14 @@ export function ProblemList({
 
       return true;
     });
-    return isMixed ? matches : matches.sort(comparePracticeQuestions);
   }, [
-    questions, 
-    mixedQuestions,
-    isMixed,
+    catalogOrder,
     currentTrack, 
     selectedDifficulty, 
     selectedTopic, 
     filterSolved, 
     showStarredOnly, 
     searchQuery, 
-    coreOnly,
-    interviewIds,
     solvedSet, 
     starredSet
   ]);
@@ -403,22 +408,104 @@ export function ProblemList({
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/40">
-            <div className="grid grid-cols-[1.25rem_minmax(0,1fr)_4rem_2rem] gap-2 border-b border-slate-800 px-3 py-3 text-[11px] font-semibold text-slate-400 sm:grid-cols-[1.5rem_minmax(0,1fr)_5rem_10rem_2rem] sm:gap-4 sm:px-4" aria-hidden="true">
-              <span>Done</span><span>Title</span><span>Difficulty</span><span className="hidden sm:block">Topic</span><span />
-            </div>
+          <div className="grid w-full min-w-0 grid-cols-1 gap-2.5">
             {filteredQuestions.map((q, idx) => {
+              const isSolved = solvedSet.has(q.id);
+              const isStarred = starredSet.has(q.id);
               const previous = filteredQuestions[idx - 1];
               const newTopic = !isMixed && (!previous || interviewSection(previous) !== interviewSection(q));
               const newDifficulty = !isMixed && (newTopic || previous.difficulty !== q.difficulty);
+
               return (
                 <React.Fragment key={q.id}>
-                  {newTopic && <h2 className="border-t border-slate-700 bg-slate-800/50 px-4 py-2 text-sm font-semibold text-cyan-300">{q.topic}</h2>}
-                  {newDifficulty && <h3 className="px-4 pt-2 text-xs text-slate-400">{q.difficulty}</h3>}
-                  <div className="border-t border-slate-800/70">
-                    <ChallengeRow question={q} number={questionNumbers.get(q.id)} solved={solvedSet.has(q.id)} starred={starredSet.has(q.id)}
-                      onOpen={() => onSelectProblem(q, filteredQuestions)} onStar={(event) => handleStarClick(event, q.id)} />
+                  {newTopic && (
+                    <div className="mt-4 border-b border-slate-700 pb-2">
+                      <p className="text-xs text-cyan-400">
+                        {TRACKS.find((track) => track.id === q.track)?.name}
+                      </p>
+                      <h2 className="text-lg font-semibold text-slate-100">{topicNumbers.get(interviewSection(q))}. {q.topic}</h2>
+                    </div>
+                  )}
+                  {newDifficulty && (
+                    <h3 className="mt-2 text-xs font-semibold text-slate-400">{q.difficulty}</h3>
+                  )}
+                <div
+                  className="glass-card relative w-full min-w-0 rounded-xl p-3 sm:p-4 border border-slate-800/80 hover:border-cyan-500/40 flex items-center justify-between gap-2 sm:gap-4 group transition-all"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onSelectProblem(q, filteredQuestions)}
+                    aria-label={`Open ${q.title}, ${q.difficulty} ${q.track} challenge`}
+                    className="absolute inset-0 z-0 cursor-pointer rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+                  />
+                  {/* Left info */}
+                  <div className="relative z-[1] pointer-events-none flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                    {/* Solved Status Indicator */}
+                    <div className="flex-shrink-0">
+                      {isSolved ? (
+                        <CheckCircle2 className="w-5 h-5 text-emerald-400 fill-emerald-950/40" />
+                      ) : (
+                        <Circle className="w-5 h-5 text-slate-700 group-hover:text-slate-500 transition-colors" />
+                      )}
+                    </div>
+
+                    {/* Title and meta */}
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs text-slate-500 font-mono">
+                          {questionNumbers.get(q.id)}.
+                        </span>
+                        <h3 className="text-sm font-semibold text-slate-100 group-hover:text-cyan-300 transition-colors truncate">
+                          {q.title}
+                        </h3>
+
+                        {/* Difficulty badge */}
+                        <span
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                            q.difficulty === 'Easy'
+                              ? 'badge-emerald'
+                              : q.difficulty === 'Hard' ? 'badge-rose' : 'badge-amber'
+                          }`}
+                        >
+                          {q.difficulty}
+                        </span>
+
+                        {/* Topic badge */}
+                        {isMixed && (
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300">
+                            {TRACKS.find((track) => track.id === q.track)?.name}
+                          </span>
+                        )}
+                        {q.topic && (
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700/50 hidden sm:inline-block">
+                            {q.topic}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="hidden sm:block text-xs text-slate-400 line-clamp-1">
+                        {q.description}
+                      </p>
+                    </div>
                   </div>
+
+                  {/* Right actions */}
+                  <div className="relative z-10 pointer-events-none flex items-center gap-2 flex-shrink-0">
+                    {/* Star Button */}
+                    <button
+                      onClick={(e) => handleStarClick(e, q.id)}
+                      aria-label={isStarred ? `Remove ${q.title} bookmark` : `Bookmark ${q.title}`}
+                      className={`pointer-events-auto p-1.5 rounded-lg hover:bg-slate-800/60 transition-colors ${
+                        isStarred ? 'text-amber-400' : 'text-slate-600 hover:text-slate-400'
+                      }`}
+                      title={isStarred ? 'Remove Bookmark' : 'Bookmark Question'}
+                    >
+                      <Star className={`w-4 h-4 ${isStarred ? 'fill-amber-400' : ''}`} />
+                    </button>
+
+                    <ChevronRight aria-hidden="true" className="w-4 h-4 text-slate-600 group-hover:text-cyan-400 group-hover:translate-x-0.5 transition-all" />
+                  </div>
+                </div>
                 </React.Fragment>
               );
             })}
