@@ -3,7 +3,7 @@ import { CheckCircle, XCircle, Terminal, AlertTriangle, Clock, Database } from '
 import { SqlTableViewer } from './SqlTableViewer';
 
 export function ConsoleOutput({ 
-  result, 
+  result: executionResult, 
   loading, 
   track, 
   schemaTables,
@@ -23,7 +23,7 @@ export function ConsoleOutput({
     );
   }
 
-  if (!result) {
+  if (!executionResult && track !== 'sql') {
     return (
       <div className="h-full flex flex-col items-center justify-center p-8 text-center space-y-2 text-slate-500">
         <Terminal className="w-8 h-8 opacity-40" />
@@ -32,6 +32,7 @@ export function ConsoleOutput({
     );
   }
 
+  const result = executionResult || {};
   const isSql = track === 'sql';
   const hasError = !!result.error;
   const isPassed = isSql ? result.passed : result.allPassed;
@@ -116,7 +117,12 @@ export function ConsoleOutput({
         )}
 
         {/* TAB 1: Tests */}
-        {activeTab === 'tests' && (
+        {activeTab === 'tests' && !executionResult && (
+          <div className="p-6 text-center text-slate-500 text-xs font-mono">
+            Run your query to see test results.
+          </div>
+        )}
+        {activeTab === 'tests' && executionResult && (
           <div className="space-y-4">
             
             {/* Status Summary */}
