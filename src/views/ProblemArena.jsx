@@ -783,7 +783,7 @@ export function ProblemArena({
                           showConstructors: false, showEnums: false, showEnumMembers: false,
                           showStructs: false, showValues: false, showReferences: false,
                           showEvents: false, showOperators: false, showTypeParameters: false,
-                          showKeywords: false, showWords: false, showText: false, showSnippets: false
+                          showKeywords: true, showWords: false, showText: false, showSnippets: false
                         },
                         wordWrap: 'on',
                         lineNumbers: 'on',
