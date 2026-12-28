@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Flame, 
   CheckCircle2, 
@@ -16,6 +16,27 @@ export function Navbar({
 }) {
   const [showDataModal, setShowDataModal] = useState(false);
   const [importStatus, setImportStatus] = useState('');
+  const [, setDay] = useState(() => new Date().toDateString());
+
+  useEffect(() => {
+    let timer;
+    const refreshDay = () => {
+      const now = new Date();
+      setDay(now.toDateString());
+      clearTimeout(timer);
+      const midnight = new Date(now);
+      midnight.setHours(24, 0, 0, 0);
+      timer = setTimeout(refreshDay, Math.max(1000, midnight.getTime() - now.getTime() + 50));
+    };
+    refreshDay();
+    window.addEventListener('focus', refreshDay);
+    document.addEventListener('visibilitychange', refreshDay);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('focus', refreshDay);
+      document.removeEventListener('visibilitychange', refreshDay);
+    };
+  }, []);
 
   const solvedCount = Math.min(Object.keys(userData.solved || {}).length, totalQuestions);
   const streak = calculateStreak(userData.streakDates || []);

@@ -152,10 +152,10 @@ export function getNote(problemId) {
 export function calculateStreak(dates) {
   if (!dates || dates.length === 0) return 0;
   
-  // Dedup and sort in descending order
-  const sorted = [...new Set(dates)].sort().reverse();
   const todayDate = new Date();
   const today = getLocalDateString(todayDate);
+  const sorted = [...new Set(dates.filter((date) => isValidDateKey(date) && date <= today))].sort().reverse();
+  if (!sorted.length) return 0;
   const yesterdayDate = new Date(todayDate);
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
   const yesterday = getLocalDateString(yesterdayDate);
