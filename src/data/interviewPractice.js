@@ -43,3 +43,14 @@ export function getInterviewQuestionIds(questions) {
 export function interviewSection(question) {
   return question.track + ':' + question.topic;
 }
+
+export function mixQuestions(questions) {
+  const mixed = [...questions];
+  let seed = 42;
+  for (let index = mixed.length - 1; index > 0; index -= 1) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const other = seed % (index + 1);
+    [mixed[index], mixed[other]] = [mixed[other], mixed[index]];
+  }
+  return mixed;
+}

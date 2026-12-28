@@ -12,7 +12,7 @@ import {
   BriefcaseBusiness,
 } from 'lucide-react';
 import { TRACKS } from '../data/categories';
-import { comparePracticeQuestions, getInterviewQuestionIds, interviewSection } from '../data/interviewPractice';
+import { comparePracticeQuestions, getInterviewQuestionIds, interviewSection, mixQuestions } from '../data/interviewPractice';
 import { toggleStarProblem } from '../services/storage';
 import { DataAnalystPrep } from './DataAnalystPrep';
 
@@ -39,6 +39,8 @@ export function ProblemList({
   }, [questions, userData.solved]);
   const starredSet = useMemo(() => new Set(userData.starred || []), [userData.starred]);
   const interviewIds = useMemo(() => getInterviewQuestionIds(questions), [questions]);
+  const mixedQuestions = useMemo(() => mixQuestions(questions), [questions]);
+  const isMixed = currentTrack === 'all' && !coreOnly;
   const topics = useMemo(() => ['All', ...new Set(questions
     .filter((q) => currentTrack === 'all' || q.track === currentTrack)
     .filter((q) => !coreOnly || interviewIds.has(q.id))
@@ -48,7 +50,7 @@ export function ProblemList({
 
   // Filter the catalog before rendering it.
   const filteredQuestions = useMemo(() => {
-    const matches = questions.filter((q) => {
+    const matches = (isMixed ? mixedQuestions : questions).filter((q) => {
       // Track filter
       if (currentTrack !== 'all' && q.track !== currentTrack) {
         return false;
@@ -84,9 +86,11 @@ export function ProblemList({
 
       return true;
     });
-    return matches.sort(comparePracticeQuestions);
+    return isMixed ? matches : matches.sort(comparePracticeQuestions);
   }, [
     questions, 
+    mixedQuestions,
+    isMixed,
     currentTrack, 
     selectedDifficulty, 
     selectedTopic, 
@@ -405,8 +409,8 @@ export function ProblemList({
               const isSolved = solvedSet.has(q.id);
               const isStarred = starredSet.has(q.id);
               const previous = filteredQuestions[idx - 1];
-              const newTopic = !previous || interviewSection(previous) !== interviewSection(q);
-              const newDifficulty = newTopic || previous.difficulty !== q.difficulty;
+              const newTopic = !isMixed && (!previous || interviewSection(previous) !== interviewSection(q));
+              const newDifficulty = !isMixed && (newTopic || previous.difficulty !== q.difficulty);
 
               return (
                 <React.Fragment key={q.id}>
@@ -463,6 +467,11 @@ export function ProblemList({
                         </span>
 
                         {/* Topic badge */}
+                        {isMixed && (
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300">
+                            {TRACKS.find((track) => track.id === q.track)?.name}
+                          </span>
+                        )}
                         {q.topic && (
                           <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700/50 hidden sm:inline-block">
                             {q.topic}
