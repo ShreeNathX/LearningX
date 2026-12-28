@@ -19,7 +19,7 @@ function topicOrder(question) {
   return index < 0 ? sqlOrder.length : index;
 }
 
-export function compareInterviewQuestions(a, b) {
+export function comparePracticeQuestions(a, b) {
   return trackOrder.indexOf(a.track) - trackOrder.indexOf(b.track)
     || topicOrder(a) - topicOrder(b)
     || a.topic.localeCompare(b.topic)

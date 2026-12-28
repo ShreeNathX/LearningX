@@ -12,7 +12,7 @@ import {
   BriefcaseBusiness,
 } from 'lucide-react';
 import { TRACKS } from '../data/categories';
-import { compareInterviewQuestions, getInterviewQuestionIds, interviewSection } from '../data/interviewPractice';
+import { comparePracticeQuestions, getInterviewQuestionIds, interviewSection } from '../data/interviewPractice';
 import { toggleStarProblem } from '../services/storage';
 import { DataAnalystPrep } from './DataAnalystPrep';
 
@@ -83,7 +83,7 @@ export function ProblemList({
 
       return true;
     });
-    return coreOnly ? matches.sort(compareInterviewQuestions) : matches;
+    return matches.sort(comparePracticeQuestions);
   }, [
     questions, 
     currentTrack, 
@@ -393,8 +393,8 @@ export function ProblemList({
               const isSolved = solvedSet.has(q.id);
               const isStarred = starredSet.has(q.id);
               const previous = filteredQuestions[idx - 1];
-              const newTopic = coreOnly && (!previous || interviewSection(previous) !== interviewSection(q));
-              const newDifficulty = coreOnly && (newTopic || previous.difficulty !== q.difficulty);
+              const newTopic = !previous || interviewSection(previous) !== interviewSection(q);
+              const newDifficulty = newTopic || previous.difficulty !== q.difficulty;
 
               return (
                 <React.Fragment key={q.id}>
