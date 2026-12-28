@@ -59,7 +59,7 @@ export async function getTablesData(schemaSql) {
     const tablesRes = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';");
     if (!tablesRes?.length) return [];
     return tablesRes[0].values.map(([tableName]) => {
-      const tableContent = db.exec(`SELECT * FROM "${String(tableName).replaceAll('"', '""')}" LIMIT 10;`);
+      const tableContent = db.exec(`SELECT * FROM "${String(tableName).replaceAll('"', '""')}";`);
       if (tableContent?.length) return { name: tableName, columns: tableContent[0].columns || [], rows: tableContent[0].values || [] };
       const pragma = db.exec(`PRAGMA table_info("${String(tableName).replaceAll('"', '""')}");`);
       return { name: tableName, columns: pragma?.[0]?.values.map((column) => column[1]) || [], rows: [] };
