@@ -34,7 +34,7 @@ self.onmessage = async ({ data }) => {
       if (userResult.values.length > MAX_RESULT_ROWS || expectedResult.values.length > MAX_RESULT_ROWS) {
         throw new Error('Query result exceeded the ' + MAX_RESULT_ROWS + '-row display limit.');
       }
-      const comparison = compareSqlResults(userResult, expectedResult, data.userQuery);
+      const comparison = compareSqlResults(userResult, expectedResult, data.expectedQuery);
       results.push({
         testIndex: index + 1,
         hidden: !!testCase.hidden,
@@ -103,7 +103,7 @@ function readFirstResult(db, query) {
   }
 }
 
-function compareSqlResults(actual, expected, userQuery) {
+function compareSqlResults(actual, expected, expectedQuery) {
   if (actual.columns.length !== expected.columns.length) {
     return { passed: false, reason: 'Column count mismatch. Expected ' + expected.columns.length + ' columns (' + expected.columns.join(', ') + '), got ' + actual.columns.length + ' columns (' + actual.columns.join(', ') + ').' };
   }
@@ -117,7 +117,7 @@ function compareSqlResults(actual, expected, userQuery) {
   const serializeRow = (row) => JSON.stringify(row.map((value) => value === undefined ? null : value));
   const actualRows = actual.values.map(serializeRow);
   const expectedRows = expected.values.map(serializeRow);
-  if (!hasTopLevelOrderBy(userQuery)) {
+  if (!hasTopLevelOrderBy(expectedQuery)) {
     actualRows.sort();
     expectedRows.sort();
   }
