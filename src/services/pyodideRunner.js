@@ -21,22 +21,22 @@ function resetWorker() {
   worker = null;
 }
 
-export async function runPythonCode(userCode, testCases, entryPoint = '') {
+export async function runPythonCode(userCode, testCases, entryPoint = '', packages = []) {
   if (!userCode?.trim()) return failure('Code editor is empty. Please implement your solution before running.', performance.now());
 
   const generation = runGeneration;
-  const run = () => runQueuedPythonCode(userCode, testCases, entryPoint, performance.now(), generation);
+  const run = () => runQueuedPythonCode(userCode, testCases, entryPoint, performance.now(), generation, packages);
   const result = executionQueue.then(run, run);
   executionQueue = result.then(() => undefined, () => undefined);
   return result;
 }
 
-function runQueuedPythonCode(userCode, testCases, entryPoint, startTime, generation) {
+function runQueuedPythonCode(userCode, testCases, entryPoint, startTime, generation, packages) {
   if (generation !== runGeneration) return Promise.resolve(failure('Execution cancelled because the problem changed.', startTime));
   const id = ++requestId;
   const activeWorker = getWorker();
   return new Promise((resolve) => {
-    let timer = setTimeout(() => finish(failure('Python runtime loading timed out. Check your internet connection and try again.', startTime), true), 30000);
+    let timer = setTimeout(() => finish(failure('Python runtime loading timed out. Check your internet connection and try again.', startTime), true), packages.length ? 90000 : 30000);
 
     const finish = (result, discardWorker = false) => {
       clearTimeout(timer);
@@ -63,7 +63,7 @@ function runQueuedPythonCode(userCode, testCases, entryPoint, startTime, generat
     activeWorker.addEventListener('message', onMessage);
     activeWorker.addEventListener('error', onError);
     cancelActiveRun = cancel;
-    activeWorker.postMessage({ id, userCode, testCases: testCases || [], entryPoint });
+    activeWorker.postMessage({ id, userCode, testCases: testCases || [], entryPoint, packages });
   });
 }
 

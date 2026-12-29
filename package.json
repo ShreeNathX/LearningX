@@ -8,6 +8,7 @@
     "build": "npm run validate && vite build",
     "validate": "node scripts/validate_catalog.mjs",
     "test:analyst-sql": "node scripts/test_analyst_sql.mjs",
+    "test:analyst-practice": "node scripts/test_analyst_practice.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

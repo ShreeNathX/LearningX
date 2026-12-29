@@ -12,6 +12,23 @@ self.onmessage = async ({ data }) => {
     return;
   }
 
+  if (data.sandbox) {
+    let db;
+    try {
+      db = new SQL.Database();
+      db.run(data.schemaSql || '');
+      self.postMessage({ status: 'executing' });
+      const result = readFirstResult(db, data.userQuery);
+      if (result?.values.length > MAX_RESULT_ROWS) throw new Error('Query result exceeded the 500-row display limit.');
+      self.postMessage({ result: { success: true, userResult: result, error: null } });
+    } catch (error) {
+      self.postMessage({ result: failure(error?.message || String(error)) });
+    } finally {
+      db?.close();
+    }
+    return;
+  }
+
   const testCases = Array.isArray(data.testCases) && data.testCases.length
     ? data.testCases
     : [{ schemaSql: data.schemaSql, hidden: false }];

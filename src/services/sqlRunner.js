@@ -1,7 +1,7 @@
 const LOAD_TIMEOUT_MS = 30000;
 const SQL_TIMEOUT_MS = 5000;
 
-export function executeSqlQuery(userQuery, schemaSql, expectedQuery, resultQuery = '', testCases = []) {
+export function executeSqlQuery(userQuery, schemaSql, expectedQuery, resultQuery = '', testCases = [], sandbox = false) {
   const startTime = performance.now();
   if (!userQuery?.trim()) {
     return Promise.resolve(failure('SQL editor is empty. Please enter your SQL query.', startTime));
@@ -30,7 +30,7 @@ export function executeSqlQuery(userQuery, schemaSql, expectedQuery, resultQuery
         finish(data.result);
       };
       sqlWorker.onerror = () => finish(failure('The SQL worker stopped unexpectedly. Please try again.', startTime));
-      sqlWorker.postMessage({ userQuery, schemaSql, expectedQuery, resultQuery, testCases });
+      sqlWorker.postMessage({ userQuery, schemaSql, expectedQuery, resultQuery, testCases, sandbox });
     } catch (error) {
       finish(failure(`Unable to start the SQL worker: ${error?.message || error}`, startTime));
     }
@@ -73,6 +73,21 @@ export async function getTablesData(schemaSql) {
 }
 
 let sqlPromise = null;
+export async function getSqlPracticeOutput(schemaSql, query) {
+  const SQL = await getSqlInstance();
+  const db = new SQL.Database();
+  try {
+    db.run(schemaSql);
+    const result = db.exec(query)[0];
+    if (result) return { columns: result.columns, rows: result.values };
+    const statement = db.prepare(query);
+    try { return { columns: statement.getColumnNames(), rows: [] }; }
+    finally { statement.free(); }
+  } finally {
+    db.close();
+  }
+}
+
 async function getSqlInstance() {
   if (!sqlPromise) {
     const [{ default: initSqlJs }, { default: sqlWasmUrl }] = await Promise.all([

@@ -15,13 +15,29 @@ async function getPyodide() {
 }
 
 self.onmessage = async ({ data }) => {
-  const { id, userCode, testCases, entryPoint } = data;
+  const { id, userCode, testCases, entryPoint, packages = [] } = data;
   try {
     const py = await getPyodide();
+    if (packages.length) await py.loadPackage(packages);
     self.postMessage({ id, status: 'executing' });
     py.globals.set('__test_cases_json__', JSON.stringify(testCases));
     py.globals.set('__user_code_raw__', userCode);
     py.globals.set('__entry_point__', entryPoint);
+    if (!testCases.length) {
+      const raw = await py.runPythonAsync(String.raw`
+import io, json, contextlib, traceback
+_output = io.StringIO()
+try:
+    with contextlib.redirect_stdout(_output), contextlib.redirect_stderr(_output):
+        exec(__user_code_raw__, {"__name__": "__main__"})
+    _payload = {"success": True, "stdout": _output.getvalue()[:10000], "results": [], "error": None}
+except Exception:
+    _payload = {"success": False, "stdout": _output.getvalue()[:10000], "results": [], "error": traceback.format_exc()}
+json.dumps(_payload)
+`);
+      self.postMessage({ id, status: 'result', result: JSON.parse(raw) });
+      return;
+    }
     const raw = await py.runPythonAsync(String.raw`
 import copy, io, json, math, sys
 class _LimitedOutput(io.StringIO):
