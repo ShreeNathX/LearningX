@@ -1,4 +1,5 @@
 import { programmingQuestions } from './programmingQuestions.js';
+import { matrixQuestions } from './matrixQuestions.js';
 import { dsaQuestions } from './dsaQuestions.js';
 import { sqlQuestions } from './sqlQuestions.js';
 import { analystSqlQuestions } from './analystSqlQuestions.js';
@@ -8,6 +9,8 @@ import { sqlExamples } from './sqlExamples.js';
 import { sqlTestCases } from './sqlTestCases.js';
 import { getPracticeHint } from './practiceHints.js';
 import { getQuestionTopic } from './questionCategories.js';
+import { getSqlPresentation, projectSqlExample } from './sqlPresentation.js';
+import { getPythonHintKeywords } from './pythonHintKeywords.js';
 
 function createOnlySchema(schemaSql) {
   return schemaSql.split(';')
@@ -38,13 +41,33 @@ const sqlQuestionsWithExamples = [
 
 export const allQuestions = [
   ...programmingQuestions,
+  ...matrixQuestions,
   ...dsaQuestions,
   ...sqlQuestionsWithExamples
 ].map((question) => {
   const hint = getPracticeHint(question.id);
-  return {
+  const topic = getQuestionTopic(question);
+  if (question.track === 'sql') {
+    const { schema, hints } = getSqlPresentation({ ...question, topic });
+    return {
+      ...question,
+      topic,
+      description: question.description
+        .replace(/\s*;?\s*this workspace runs SQLite\.?/gi, '')
+        .replace(/[^.!?]*\balias(?:es)?\b[^.!?]*[.!?]?/gi, '')
+        .trim(),
+      displaySchema: schema,
+      hints,
+      examples: question.examples.map((example) => ({
+        ...example,
+        input: projectSqlExample(example.input, schema)
+      }))
+    };
+  }
+  const prepared = {
     ...question,
-    topic: getQuestionTopic(question),
+    topic,
     hints: hint ? [hint] : question.hints
   };
+  return { ...prepared, hints: getPythonHintKeywords(prepared) };
 });

@@ -124,7 +124,18 @@ export function ProblemArena({
       let active = true;
       getTablesData(problem.schemaSql)
         .then((tables) => {
-          if (active) setSchemaTables(tables);
+          if (active) {
+            const visible = tables.filter((table) => problem.displaySchema?.some((item) =>
+              item.table.toLowerCase() === table.name.toLowerCase()
+            )).map((table) => {
+              const definition = problem.displaySchema.find((item) => item.table.toLowerCase() === table.name.toLowerCase());
+              const indices = table.columns.map((column, index) => definition.columns.some((item) =>
+                item.split(/\s+/)[0].toLowerCase() === column.toLowerCase()
+              ) ? index : -1).filter((index) => index >= 0);
+              return { ...table, columns: indices.map((index) => table.columns[index]), rows: table.rows.map((row) => indices.map((index) => row[index])) };
+            });
+            setSchemaTables(visible);
+          }
         })
         .catch((err) => {
           console.warn('Failed to preload SQL schema tables:', err);
@@ -492,26 +503,18 @@ export function ProblemArena({
                     </div>
 
                     {/* SQL Schema Overview if SQL */}
-                    {isSql && problem.schemaSql && (
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
-                            Database Schema (SQLite)
-                          </span>
-                          <button
-                            onClick={() => {
-                              // switch console to schema
-                              setConsoleTab('schema');
-                            }}
-                            className="text-[11px] text-cyan-400 hover:underline flex items-center gap-1"
-                          >
-                            <Database className="w-3 h-3" /> View Initial Records
-                          </button>
+                    {isSql && problem.displaySchema?.length > 0 && (
+                      <details className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+                        <summary className="cursor-pointer text-xs font-semibold text-cyan-300">Database schema</summary>
+                        <div className="mt-3 space-y-3 font-mono text-xs text-slate-300">
+                          {problem.displaySchema.map((table) => (
+                            <div key={table.table}>
+                              <p className="font-semibold text-slate-100">{table.table}</p>
+                              {table.columns.map((column) => <p key={column}>{column}</p>)}
+                            </div>
+                          ))}
                         </div>
-                        <pre className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-300/90 overflow-x-auto whitespace-pre-wrap">
-                          {formatSqlStatements(problem.schemaSql)}
-                        </pre>
-                      </div>
+                      </details>
                     )}
 
                     {/* Examples */}
@@ -698,7 +701,7 @@ export function ProblemArena({
                       {isSql ? (
                         <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800 text-amber-400 text-xs font-semibold font-mono">
                           <Database className="w-3.5 h-3.5" />
-                          <span>SQLite WASM</span>
+                          <span>SQL</span>
                         </div>
                       ) : (
                         <div className="flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 text-cyan-400 text-xs font-semibold">
@@ -860,10 +863,6 @@ function SqlExampleOutput({ output }) {
       })}
     </div>
   );
-}
-
-function formatSqlStatements(sql) {
-  return String(sql || '').trim().replace(/;\s*(?=\S)/g, ';\n\n');
 }
 
 export default ProblemArena;

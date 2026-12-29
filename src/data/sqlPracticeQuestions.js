@@ -261,7 +261,7 @@ function buildQuestion(topicSet, entry, index) {
     track: 'sql',
     difficulty,
     topic: topicSet.topic,
-    description: prompt + ' Return the requested columns and aliases exactly; this workspace runs SQLite.',
+    description: prompt,
     schemaSql: practiceSchemaSql,
     schemaDescription: practiceSchemaDescription,
     starterCode: '-- ' + topicSet.topic + ' practice' + String.fromCharCode(10),
