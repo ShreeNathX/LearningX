@@ -3,6 +3,7 @@ export const TRACKS = [
   { id: 'python', name: 'Python Core', icon: 'Code2', color: '#38bdf8' },
   { id: 'dsa', name: 'DSA & Algorithms', icon: 'GitMerge', color: '#34d399' },
   { id: 'sql', name: 'SQL & Databases', icon: 'Database', color: '#fbbf24' },
+  { id: 'python-libraries', name: 'Python Libraries', icon: 'Code2', color: '#a78bfa' },
 ];
 
 export const TOPIC_TAGS = [
@@ -36,5 +37,6 @@ export const TOPIC_TAGS = [
   'CASE & Set Operators',
   'CTEs',
   'String & Date Functions',
-  'Data Cleaning & Analytics'
+  'Data Cleaning & Analytics',
+  'DataFrames', 'NumPy Arrays', 'Data Cleaning', 'Grouping & Aggregation', 'Time Series', 'Statistics'
 ];

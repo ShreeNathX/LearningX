@@ -51,7 +51,8 @@ function runQueuedPythonCode(userCode, testCases, entryPoint, startTime, generat
       if (data.id !== id) return;
       if (data.status === 'executing') {
         clearTimeout(timer);
-        timer = setTimeout(() => finish(failure('Execution timed out (5 seconds). Check for an infinite loop.', startTime), true), 5000);
+        const seconds = packages.length ? 15 : 5;
+        timer = setTimeout(() => finish(failure('Execution timed out (' + seconds + ' seconds). Check for an infinite loop.', startTime), true), seconds * 1000);
       } else if (data.status === 'result') {
         finish({ ...data.result, executionTimeMs: Math.round((performance.now() - startTime) * 10) / 10 });
       }

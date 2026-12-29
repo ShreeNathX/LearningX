@@ -23,21 +23,6 @@ self.onmessage = async ({ data }) => {
     py.globals.set('__test_cases_json__', JSON.stringify(testCases));
     py.globals.set('__user_code_raw__', userCode);
     py.globals.set('__entry_point__', entryPoint);
-    if (!testCases.length) {
-      const raw = await py.runPythonAsync(String.raw`
-import io, json, contextlib, traceback
-_output = io.StringIO()
-try:
-    with contextlib.redirect_stdout(_output), contextlib.redirect_stderr(_output):
-        exec(__user_code_raw__, {"__name__": "__main__"})
-    _payload = {"success": True, "stdout": _output.getvalue()[:10000], "results": [], "error": None}
-except Exception:
-    _payload = {"success": False, "stdout": _output.getvalue()[:10000], "results": [], "error": traceback.format_exc()}
-json.dumps(_payload)
-`);
-      self.postMessage({ id, status: 'result', result: JSON.parse(raw) });
-      return;
-    }
     const raw = await py.runPythonAsync(String.raw`
 import copy, io, json, math, sys
 class _LimitedOutput(io.StringIO):
@@ -72,13 +57,18 @@ try:
     results = []
     for index, test_case in enumerate(json.loads(__test_cases_json__)):
         args, expected = test_case.get('input', []), normalize(test_case.get('expected'))
+        hidden, expected_error = bool(test_case.get('hidden')), test_case.get('expectedError')
+        result = {'testIndex': index + 1, 'hidden': hidden}
         try:
             function = getattr(target(), __entry_point__) if kind == 'class' else target
             actual = function(*copy.deepcopy(args)) if isinstance(args, list) else function(copy.deepcopy(args))
             actual = normalize(actual)
-            results.append({'testIndex': index + 1, 'passed': matches(actual, expected), 'input': args, 'expected': expected, 'actual': actual, 'error': None})
+            result['passed'] = not expected_error and matches(actual, expected)
+            if not hidden: result.update({'input': args, 'expected': expected, 'actual': actual, 'error': None})
         except Exception as test_error:
-            results.append({'testIndex': index + 1, 'passed': False, 'input': args, 'expected': expected, 'error': str(test_error)})
+            result['passed'] = bool(expected_error) and any(cls.__name__ == expected_error for cls in type(test_error).__mro__)
+            if not hidden: result.update({'input': args, 'expected': expected, 'error': str(test_error)})
+        results.append(result)
     payload = {'success': True, 'allPassed': bool(results) and all(result['passed'] for result in results), 'results': results, 'stdout': _stdout.getvalue(), 'error': None}
 except Exception as error:
     payload = {'success': False, 'allPassed': False, 'results': [], 'stdout': _stdout.getvalue(), 'error': str(error)}

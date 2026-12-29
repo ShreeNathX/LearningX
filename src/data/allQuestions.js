@@ -12,6 +12,7 @@ import { getQuestionTopic } from './questionCategories.js';
 import { getSqlPresentation, projectSqlExample } from './sqlPresentation.js';
 import { getPythonHintKeywords } from './pythonHintKeywords.js';
 import { getGuidedHints } from './guidedHints.js';
+import { analystCompilerSqlQuestions, analystCompilerPythonQuestions } from './analystCompilerQuestions.js';
 
 function createOnlySchema(schemaSql) {
   return schemaSql.split(';')
@@ -44,7 +45,9 @@ export const allQuestions = [
   ...programmingQuestions,
   ...matrixQuestions,
   ...dsaQuestions,
-  ...sqlQuestionsWithExamples
+  ...analystCompilerPythonQuestions,
+  ...sqlQuestionsWithExamples,
+  ...analystCompilerSqlQuestions
 ].map((question) => {
   const hint = getPracticeHint(question.id);
   const topic = getQuestionTopic(question);

@@ -16,6 +16,12 @@ import { comparePracticeQuestions, getInterviewQuestionIds, interviewSection, ge
 import { toggleStarProblem } from '../services/storage';
 import { DataAnalystPrep } from './DataAnalystPrep';
 
+const navigationTracks = [
+  ...TRACKS.filter((track) => track.id !== 'python-libraries'),
+  { id: 'interview', name: 'Interview Practice' },
+  ...TRACKS.filter((track) => track.id === 'python-libraries'),
+];
+
 export function ProblemList({ 
   questions, 
   userData, 
@@ -86,7 +92,7 @@ export function ProblemList({
 
       // Search Query
       if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase();
+        const query = searchQuery.trim().toLowerCase();
         const matchTitle = q.title.toLowerCase().includes(query);
         const matchTopic = (q.topic || '').toLowerCase().includes(query);
         const matchDesc = (q.description || '').toLowerCase().includes(query);
@@ -143,8 +149,9 @@ export function ProblemList({
     return <DataAnalystPrep
       userData={userData}
       sqlQuestions={questions.filter((question) => question.analystPrep)}
+      mainQuestions={questions}
       onBack={() => setShowAnalystPrep(false)}
-      onSelectProblem={(question) => onSelectProblem(question, questions.filter((q) => q.analystPrep))}
+      onSelectProblem={(question) => onSelectProblem(question, questions.filter((q) => q.track === question.track))}
       onUserDataUpdate={onUserDataUpdate}
     />;
   }
@@ -268,27 +275,37 @@ export function ProblemList({
       <div className="w-full min-w-0 space-y-4">
         {/* Track Pills */}
         <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 scrollbar-none">
-          {TRACKS.map((t) => {
-            const active = !coreOnly && currentTrack === t.id;
+          {navigationTracks.map((t) => {
+            const active = t.id === 'interview' ? coreOnly : !coreOnly && currentTrack === t.id;
             return (
               <button
                 key={t.id}
                 onClick={() => {
                   setSelectedTopic('All');
-                  setCoreOnly(false);
-                  onSelectTrack(t.id);
+                  setSelectedDifficulty('All');
+                  setSearchQuery('');
+                  setFilterSolved('all');
+                  setShowStarredOnly(false);
+                  if (t.id === 'interview') {
+                    setCoreOnly(true);
+                    onSelectTrack('all');
+                  } else {
+                    setCoreOnly(false);
+                    onSelectTrack(t.id);
+                  }
                 }}
+                aria-pressed={active}
                 className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-2 ${
                   active
                     ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/25'
                     : 'bg-slate-900/90 text-slate-400 hover:text-slate-200 hover:bg-slate-800/80 border border-slate-800'
                 }`}
               >
-                <span>{coreOnly && t.id === 'python' ? 'Normal Python' : t.name}</span>
+                <span>{t.name}</span>
                 <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
                   active ? 'bg-cyan-600 text-white' : 'bg-slate-800 text-slate-400'
                 }`}>
-                  {t.id === 'all' 
+                  {t.id === 'interview' ? interviewIds.size : t.id === 'all'
                     ? questions.length 
                     : questions.filter(q => q.track === t.id).length
                   }
@@ -296,31 +313,10 @@ export function ProblemList({
               </button>
             );
           })}
-          <button
-            type="button"
-            aria-pressed={coreOnly}
-            onClick={() => {
-              setCoreOnly(true);
-              onSelectTrack('all');
-              setSelectedTopic('All');
-              setSelectedDifficulty('All');
-              setSearchQuery('');
-              setFilterSolved('all');
-              setShowStarredOnly(false);
-            }}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-2 ${coreOnly
-              ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/25'
-              : 'bg-slate-900/90 text-slate-400 hover:text-slate-200 hover:bg-slate-800/80 border border-slate-800'}`}
-          >
-            <span>Interview Practice</span>
-            <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${coreOnly ? 'bg-cyan-600 text-white' : 'bg-slate-800 text-slate-400'}`}>
-              {interviewIds.size}
-            </span>
-          </button>
         </div>
         {coreOnly && (
           <p className="text-xs text-slate-400">
-            Selected Python, DSA and SQL interview questions, grouped by topic and difficulty.
+            Selected Python Core, Python Libraries, DSA and SQL questions, grouped by topic and difficulty.
           </p>
         )}
 

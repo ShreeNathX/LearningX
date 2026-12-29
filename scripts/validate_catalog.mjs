@@ -20,7 +20,7 @@ for (const question of allQuestions) {
     errors.push(`${question.id}: topic '${question.topic}' is missing from the filter catalog.`);
   }
 
-  const minimumExamples = question.track === 'sql' ? 1 : 2;
+  const minimumExamples = question.track === 'sql' || question.analystCompiler ? 1 : 2;
   if (!Array.isArray(question.examples) || question.examples.length < minimumExamples) {
     errors.push(question.id + ': add at least ' + minimumExamples + ' example(s).');
   } else {

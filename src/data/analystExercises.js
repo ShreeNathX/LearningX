@@ -57,33 +57,6 @@ const tables = {
   },
 };
 
-function sqlValue(value) {
-  return value === null ? 'NULL' : typeof value === 'number' ? String(value) : "'" + String(value).replaceAll("'", "''") + "'";
-}
-
-export function makeSchema(names, variant = 0) {
-  let sql = names.map((name) => {
-    const { columns, rows } = tables[name];
-    const fields = columns.map((column, index) => column + (typeof rows[0][index] === 'number' ? ' INTEGER' : ' TEXT'));
-    return 'CREATE TABLE ' + name + ' (' + fields.join(', ') + ');\nINSERT INTO ' + name +
-      ' VALUES ' + rows.map((row) => '(' + row.map(sqlValue).join(', ') + ')').join(',\n') + ';';
-  }).join('\n');
-  if (variant === 1) {
-    if (names.includes('Orders')) sql += "\nDELETE FROM Orders WHERE order_id IN (103, 109, 115);";
-    if (names.includes('OrderItems')) sql += "\nDELETE FROM OrderItems WHERE order_id IN (103, 109, 115);";
-    if (names.includes('Salaries')) sql += "\nUPDATE Salaries SET salary = salary + 5 WHERE employee_id IN (2, 6);";
-    if (names.includes('CustomerHistory')) sql += "\nDELETE FROM CustomerHistory WHERE record_id = 5;";
-  }
-  if (variant === 2) {
-    if (names.includes('Customers')) sql += "\nINSERT INTO Customers VALUES (13, 'North', '2025-03-15', 'Retail');";
-    if (names.includes('Orders')) sql += "\nINSERT INTO Orders VALUES (117, 13, '2025-03-16', 'Completed', 'Web');";
-    if (names.includes('OrderItems')) sql += "\nINSERT INTO OrderItems VALUES (117, 5, 2, 25, 15);";
-    if (names.includes('Salaries')) sql += "\nINSERT INTO Salaries VALUES (11, 'HR', 90);";
-    if (names.includes('CustomerHistory')) sql += "\nINSERT INTO CustomerHistory VALUES (7, 4, 'West', '2025-02-01');";
-  }
-  return sql;
-}
-
 export function getPracticeTables(names) {
   return names.map((name) => ({ name, ...tables[name] }));
 }
@@ -166,8 +139,7 @@ FROM Targets t LEFT JOIN totals s ON s.month = t.month AND s.region = t.region O
 
 export const sqlExercises = Object.fromEntries(sqlTasks.map((task, index) => [
   'sql-practical-sql-' + (index + 1),
-  { ...task, language: 'sql', starter: '-- Write your SQL query here\n', schemaSql: makeSchema(task.tables),
-    testCases: [0, 1, 2].map((variant) => ({ schemaSql: makeSchema(task.tables, variant), hidden: variant > 0 })) },
+  task,
 ]));
 
 const pythonTasks = [
@@ -256,11 +228,13 @@ def solve(text):
   {
     contract: 'Define solve(orders, customers). Merge on customer_id, requiring unique customers. Return the list of matched order_id values in input order. Raise ValueError for duplicate customer IDs.',
     tests: [[[[{order_id:1,customer_id:2},{order_id:2,customer_id:3}],[{customer_id:2}]], [1]],
-      [[[[{order_id:3,customer_id:1}],[{customer_id:1}]]][0], [3]],
-      [[[[{order_id:4,customer_id:9}],[{customer_id:8}]]][0], []]],
+      [[[ {order_id:3,customer_id:1} ], [{customer_id:1}]], [3]],
+      [[[ {order_id:4,customer_id:9} ], [{customer_id:8},{customer_id:8}]], null, 'ValueError']],
     solution: `import pandas as pd
 
 def solve(orders, customers):
+    if len({row["customer_id"] for row in customers}) != len(customers):
+        raise ValueError("Duplicate customer IDs")
     if not orders or not customers: return []
     merged = pd.DataFrame(orders).merge(pd.DataFrame(customers), on="customer_id", validate="many_to_one")
     return merged["order_id"].tolist()`,
@@ -348,9 +322,10 @@ def solve(rows):
 
 function makePythonExercise(task, packages = []) {
   return {
-    ...task, language: 'python', packages,
-    starter: 'def solve(values):\n    # Write your solution here\n    pass\n',
-    testCases: task.tests.map(([input, expected], index) => ({ input, expected, hidden: index > 0 })),
+      ...task, packages,
+    testCases: task.tests.map(([input, expected, expectedError], index) => ({
+      input, expected, ...(expectedError ? { expectedError } : {}), hidden: index > 0,
+    })),
   };
 }
 

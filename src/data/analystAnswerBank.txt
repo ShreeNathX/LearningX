@@ -1,246 +1,246 @@
 @@ SQL / Theory
-Grain is what one row represents. Customers has one row per customer, Orders one per order and OrderItems one per order line. A primary key identifies a row; a foreign key links it to a parent. Check whether an order line needs a composite key.
-WHERE filters input rows before grouping. HAVING filters groups after aggregation, such as departments with SUM(sales) above a threshold.
-A WHERE condition on the right table can reject the NULL-extended rows of a LEFT JOIN. Put conditions that restrict matching right rows in ON when unmatched left rows must remain.
-COUNT(*) counts rows, COUNT(column) counts non-NULL values, and COUNT(DISTINCT column) counts distinct non-NULL values.
-Comparisons with NULL usually produce UNKNOWN. WHERE keeps only TRUE, so use IS NULL or IS NOT NULL to test missing values.
-If the subquery contains NULL, NOT IN can evaluate to UNKNOWN for unmatched values. NOT EXISTS tests whether a matching row exists and avoids that trap. Decide separately how to treat NULL keys.
-UNION removes duplicate result rows; UNION ALL retains them. Both require compatible columns. Use UNION ALL when duplicates are meaningful or already ruled out.
-A CTE names a query for the statement, a derived table is a subquery in FROM, and a correlated subquery refers to an outer row. Execution strategy depends on the optimizer.
-For salaries 100, 100, 90, ROW_NUMBER gives 1, 2, 3, RANK gives 1, 1, 3 and DENSE_RANK gives 1, 1, 2. Add a tie breaker for deterministic row numbers.
-PARTITION BY starts a separate window for each group. ORDER BY defines sequence and often the default frame. Specify ties and frames when results depend on row order.
-ROWS counts physical rows in the window frame. RANGE groups peers by ordering value and can include multiple tied rows. Use an explicit ROWS frame for a row-by-row running total.
-Inspect the plan for scans, join methods, sorts and estimated versus actual rows. Check selective predicates and indexes, then compare measured execution time on representative data.
+sql-theory-1 | Grain is what one row represents. Customers has one row per customer, Orders one per order and OrderItems one per order line. A primary key identifies a row; a foreign key links it to a parent. Check whether an order line needs a composite key.
+sql-theory-2 | WHERE filters input rows before grouping. HAVING filters groups after aggregation, such as departments with SUM(sales) above a threshold.
+sql-theory-3 | A WHERE condition on the right table can reject the NULL-extended rows of a LEFT JOIN. Put conditions that restrict matching right rows in ON when unmatched left rows must remain.
+sql-theory-4 | COUNT(*) counts rows, COUNT(column) counts non-NULL values, and COUNT(DISTINCT column) counts distinct non-NULL values.
+sql-theory-5 | Comparisons with NULL usually produce UNKNOWN. WHERE keeps only TRUE, so use IS NULL or IS NOT NULL to test missing values.
+sql-theory-6 | If the subquery contains NULL, NOT IN can evaluate to UNKNOWN for unmatched values. NOT EXISTS tests whether a matching row exists and avoids that trap. Decide separately how to treat NULL keys.
+sql-theory-7 | UNION removes duplicate result rows; UNION ALL retains them. Both require compatible columns. Use UNION ALL when duplicates are meaningful or already ruled out.
+sql-theory-8 | A CTE names a query for the statement, a derived table is a subquery in FROM, and a correlated subquery refers to an outer row. Execution strategy depends on the optimizer.
+sql-theory-9 | For salaries 100, 100, 90, ROW_NUMBER gives 1, 2, 3, RANK gives 1, 1, 3 and DENSE_RANK gives 1, 1, 2. Add a tie breaker for deterministic row numbers.
+sql-theory-10 | PARTITION BY starts a separate window for each group. ORDER BY defines sequence and often the default frame. Specify ties and frames when results depend on row order.
+sql-theory-11 | ROWS counts physical rows in the window frame. RANGE groups peers by ordering value and can include multiple tied rows. Use an explicit ROWS frame for a row-by-row running total.
+sql-theory-12 | Inspect the plan for scans, join methods, sorts and estimated versus actual rows. Check selective predicates and indexes, then compare measured execution time on representative data.
 @@ SQL / Practical SQL
-Select customers for which no Orders row has the same customer_id using NOT EXISTS. A LEFT JOIN followed by a NULL check on the non-null order key also works.
-Group salaries by department logically using DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC), then filter rank 2. This preserves ties; clarify whether NULL salaries count.
-Sum quantity times unit_price by region and product for completed orders. Rank totals within each region using DENSE_RANK and retain ranks up to three; use ROW_NUMBER with a tie breaker if exactly three rows are required.
-Aggregate completed revenue by calendar month, join to a month calendar if gaps matter, and use LAG for the previous month. Divide the difference by NULLIF(previous_revenue, 0) using decimal arithmetic.
-Deduplicate customer and order date first. Use LAG twice or date-minus-row-number islands to detect three adjacent calendar dates. Return each qualifying customer once.
-Filter to the quarter and count distinct months for each product. Keep products with all three months represented, using completed orders if sales means completed orders.
-Use ROW_NUMBER() partitioned by customer key and ordered by updated_at descending plus a stable tie breaker. Keep row number 1 and inspect ties.
-Aggregate to one row per calendar day and fill missing days if needed. Use SUM over an unbounded preceding frame and AVG over six preceding rows plus the current row.
-Filter completed orders, then use ROW_NUMBER in ascending and descending date order per customer with an order ID tie breaker. Return the first row in each ranking.
-Assign each customer a signup month and count distinct active customers by cohort and activity month. Divide by original cohort size and compare only cohorts with enough observation time.
-For each signup, find the first completed purchase and test whether it falls within the defined 30-day window. Divide converted customers by eligible signups, guarding against zero.
-Aggregate completed order-line revenue to region and month before joining targets at the same grain. Join on both keys and compare totals, including missing targets or actuals.
+sql-practical-sql-1 | Select customers for which no Orders row has the same customer_id using NOT EXISTS. A LEFT JOIN followed by a NULL check on the non-null order key also works.
+sql-practical-sql-2 | Group salaries by department logically using DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC), then filter rank 2. This preserves ties; clarify whether NULL salaries count.
+sql-practical-sql-3 | Sum quantity times unit_price by region and product for completed orders. Rank totals within each region using DENSE_RANK and retain ranks up to three; use ROW_NUMBER with a tie breaker if exactly three rows are required.
+sql-practical-sql-4 | Aggregate completed revenue by calendar month, join to a month calendar if gaps matter, and use LAG for the previous month. Divide the difference by NULLIF(previous_revenue, 0) using decimal arithmetic.
+sql-practical-sql-5 | Deduplicate customer and order date first. Use LAG twice or date-minus-row-number islands to detect three adjacent calendar dates. Return each qualifying customer once.
+sql-practical-sql-6 | Filter to the quarter and count distinct months for each product. Keep products with all three months represented, using completed orders if sales means completed orders.
+sql-practical-sql-7 | Use ROW_NUMBER() partitioned by customer key and ordered by updated_at descending plus a stable tie breaker. Keep row number 1 and inspect ties.
+sql-practical-sql-8 | Aggregate to one row per calendar day and fill missing days if needed. Use SUM over an unbounded preceding frame and AVG over six preceding rows plus the current row.
+sql-practical-sql-9 | Filter completed orders, then use ROW_NUMBER in ascending and descending date order per customer with an order ID tie breaker. Return the first row in each ranking.
+sql-practical-sql-10 | Assign each customer a signup month and count distinct active customers by cohort and activity month. Divide by original cohort size and compare only cohorts with enough observation time.
+sql-practical-sql-11 | For each signup, find the first completed purchase and test whether it falls within the defined 30-day window. Divide converted customers by eligible signups, guarding against zero.
+sql-practical-sql-12 | Aggregate completed order-line revenue to region and month before joining targets at the same grain. Join on both keys and compare totals, including missing targets or actuals.
 @@ SQL / Scenario and consecutive followups
-Compare counts and revenue at order and line grain before and after the join. Group by order_id to identify multiple matches, then aggregate at the intended grain before joining.
-Agree on a time window and qualifying activity, such as no completed purchase in 90 days. Clarify whether a refund reverses activity and whether newly signed-up customers are eligible.
-Compare plans and actual row counts for small and large regions. Check data distribution, indexes, estimates, sorting and elapsed time before changing the query.
-Group completed order-line revenue by week start and channel. Confirm the reporting timezone and whether revenue includes discounts and tax.
-Exclude cancelled orders and subtract refunds according to the agreed accounting date. Aggregate refunds at order grain before joining to avoid duplicating amounts.
-Create a complete week calendar per channel, then use LAG on weekly totals. Define missing weeks as zero only when absence means no sales, and use NULLIF for zero prior revenue.
+sql-scenario-and-consecutive-followups-1 | Compare counts and revenue at order and line grain before and after the join. Group by order_id to identify multiple matches, then aggregate at the intended grain before joining.
+sql-scenario-and-consecutive-followups-2 | Agree on a time window and qualifying activity, such as no completed purchase in 90 days. Clarify whether a refund reverses activity and whether newly signed-up customers are eligible.
+sql-scenario-and-consecutive-followups-3 | Compare plans and actual row counts for small and large regions. Check data distribution, indexes, estimates, sorting and elapsed time before changing the query.
+sql-scenario-and-consecutive-followups-4 | Group completed order-line revenue by week start and channel. Confirm the reporting timezone and whether revenue includes discounts and tax.
+sql-scenario-and-consecutive-followups-5 | Exclude cancelled orders and subtract refunds according to the agreed accounting date. Aggregate refunds at order grain before joining to avoid duplicating amounts.
+sql-scenario-and-consecutive-followups-6 | Create a complete week calendar per channel, then use LAG on weekly totals. Define missing weeks as zero only when absence means no sales, and use NULLIF for zero prior revenue.
 @@ Python fundamentals / Theory
-Lists are ordered and mutable, tuples are ordered and immutable, sets support unique membership, and dictionaries map keys to values. Choose by ordering, lookup and mutation needs.
-A mutable object can change in place, such as a list. An immutable object such as a string cannot change after creation. A tuple can contain mutable objects.
-A shallow copy creates a new outer container but shares nested objects. A deep copy recursively copies nested objects, which costs more and may not suit every resource.
-Use a generator to yield records as they are read, keeping memory bounded. Consume it once or recreate it for another pass, and close files with a context manager.
-Use try/except for expected parsing or I/O failures, preserving useful row context. A with block closes the file even if an exception occurs. Avoid swallowing unexpected errors.
-An iterator yields successive values and is usually exhausted once consumed. A reusable collection can create a fresh iterator on each pass.
-Return None when absence is a normal documented outcome. Raise a specific exception when an input violates the function contract or processing cannot continue safely.
+python-fundamentals-theory-1 | Lists are ordered and mutable, tuples are ordered and immutable, sets support unique membership, and dictionaries map keys to values. Choose by ordering, lookup and mutation needs.
+python-fundamentals-theory-2 | A mutable object can change in place, such as a list. An immutable object such as a string cannot change after creation. A tuple can contain mutable objects.
+python-fundamentals-theory-3 | A shallow copy creates a new outer container but shares nested objects. A deep copy recursively copies nested objects, which costs more and may not suit every resource.
+python-fundamentals-theory-4 | Use a generator to yield records as they are read, keeping memory bounded. Consume it once or recreate it for another pass, and close files with a context manager.
+python-fundamentals-theory-5 | Use try/except for expected parsing or I/O failures, preserving useful row context. A with block closes the file even if an exception occurs. Avoid swallowing unexpected errors.
+python-fundamentals-theory-6 | An iterator yields successive values and is usually exhausted once consumed. A reusable collection can create a fresh iterator on each pass.
+python-fundamentals-theory-7 | Return None when absence is a normal documented outcome. Raise a specific exception when an input violates the function contract or processing cannot continue safely.
 @@ Python fundamentals / Practical coding
-Use collections.Counter(categories) or increment a dictionary count for each category. Check an empty input and repeated values.
-Convert both lists to sets and intersect them if unique IDs are wanted. Sort the result for deterministic output, or preserve input order explicitly if required.
-Use csv.DictReader with a context manager. Validate required fields and convert types in a try block, collecting row numbers and reasons for rejected records.
-Check that all matrix rows have equal length. Flatten with a nested comprehension, sum each row and use zip(*matrix) to sum columns. Define the empty-matrix result.
-Track the current and best run while comparing each day with the previous day. Reset when the value fails to increase; decide whether run length counts days or increases.
-Compute missing = set(required) - set(actual_headers). Raise ValueError with the sorted missing names before processing if it is nonempty.
-Use a dictionary keyed by customer ID and append each order to the corresponding list. defaultdict(list) or setdefault can create the first list.
+python-fundamentals-practical-coding-1 | Use collections.Counter(categories) or increment a dictionary count for each category. Check an empty input and repeated values.
+python-fundamentals-practical-coding-2 | Convert both lists to sets and intersect them if unique IDs are wanted. Sort the result for deterministic output, or preserve input order explicitly if required.
+python-fundamentals-practical-coding-3 | Use csv.DictReader with a context manager. Validate required fields and convert types in a try block, collecting row numbers and reasons for rejected records.
+python-fundamentals-practical-coding-4 | Check that all matrix rows have equal length. Flatten with a nested comprehension, sum each row and use zip(*matrix) to sum columns. Define the empty-matrix result.
+python-fundamentals-practical-coding-5 | Track the current and best run while comparing each day with the previous day. Reset when the value fails to increase; decide whether run length counts days or increases.
+python-fundamentals-practical-coding-6 | Compute missing = set(required) - set(actual_headers). Raise ValueError with the sorted missing names before processing if it is nonempty.
+python-fundamentals-practical-coding-7 | Use a dictionary keyed by customer ID and append each order to the corresponding list. defaultdict(list) or setdefault can create the first list.
 @@ Python fundamentals / Scenario and consecutive followups
-Inspect raw values and source formats, parse with explicit formats and record failures. Resolve ambiguous dates with the source owner rather than guessing.
-Read in bounded chunks, validate each chunk and write incremental results. Track counts and aggregates across chunks, and plan how to handle duplicates spanning chunks.
-Define a function that accepts order records and sums valid amounts by order or period. State the grain and test empty input and multiple orders.
-Parse numeric text explicitly, distinguish missing from invalid values, and return rejected records with reasons. Agree on whether missing amounts can be treated as zero.
-Use a stable file identifier or content hash and idempotent upserts keyed by order ID. Record processing status and verify that a rerun leaves totals unchanged.
+python-fundamentals-scenario-and-consecutive-followups-1 | Inspect raw values and source formats, parse with explicit formats and record failures. Resolve ambiguous dates with the source owner rather than guessing.
+python-fundamentals-scenario-and-consecutive-followups-2 | Read in bounded chunks, validate each chunk and write incremental results. Track counts and aggregates across chunks, and plan how to handle duplicates spanning chunks.
+python-fundamentals-scenario-and-consecutive-followups-3 | Define a function that accepts order records and sums valid amounts by order or period. State the grain and test empty input and multiple orders.
+python-fundamentals-scenario-and-consecutive-followups-4 | Parse numeric text explicitly, distinguish missing from invalid values, and return rejected records with reasons. Agree on whether missing amounts can be treated as zero.
+python-fundamentals-scenario-and-consecutive-followups-5 | Use a stable file identifier or content hash and idempotent upserts keyed by order ID. Record processing status and verify that a rerun leaves totals unchanged.
 @@ Python libraries for analysis / pandas and NumPy theory
-A Series is a labeled one-dimensional array. A DataFrame is a labeled two-dimensional table whose columns are Series and may have different dtypes.
-loc selects by labels and supports boolean labels; iloc selects by integer positions. Label slices include the endpoint, while positional slices exclude it.
-merge combines tables using keys, join commonly aligns indexes, and concat stacks objects along an axis. Check key cardinality and index alignment.
-groupby defines groups, agg returns reduced results per group, and transform returns values aligned to the original rows, such as each row's group mean.
-Repeated keys can create multiple matches and a many-to-many expansion. Check counts and use merge(validate=...) to enforce the expected cardinality.
-Inspect why values are missing and how much data is affected. Drop rows only when justified; fill with a meaningful rule or retain missingness and flag it. Validate the impact on metrics.
-Vectorization applies operations to arrays without a Python loop per element. Broadcasting combines compatible shapes by expanding dimensions of size one conceptually.
-Nullable dtypes can represent missing integers or booleans without coercing to ordinary floats. Parse dates with to_datetime, inspect NaT values and handle timezone assumptions explicitly.
-pivot requires unique index/column combinations. pivot_table can aggregate duplicate combinations using an explicit aggregation function.
-Chained indexing can operate on a temporary object. Assign with df.loc[mask, 'column'] = value, and make an explicit copy when an independent frame is needed.
-Variance measures squared spread, standard deviation is its square root in original units, and quantiles mark positions in the distribution. State whether sample or population variance is used.
+python-libraries-for-analysis-pandas-and-numpy-theory-1 | A Series is a labeled one-dimensional array. A DataFrame is a labeled two-dimensional table whose columns are Series and may have different dtypes.
+python-libraries-for-analysis-pandas-and-numpy-theory-2 | loc selects by labels and supports boolean labels; iloc selects by integer positions. Label slices include the endpoint, while positional slices exclude it.
+python-libraries-for-analysis-pandas-and-numpy-theory-3 | merge combines tables using keys, join commonly aligns indexes, and concat stacks objects along an axis. Check key cardinality and index alignment.
+python-libraries-for-analysis-pandas-and-numpy-theory-4 | groupby defines groups, agg returns reduced results per group, and transform returns values aligned to the original rows, such as each row's group mean.
+python-libraries-for-analysis-pandas-and-numpy-theory-5 | Repeated keys can create multiple matches and a many-to-many expansion. Check counts and use merge(validate=...) to enforce the expected cardinality.
+python-libraries-for-analysis-pandas-and-numpy-theory-6 | Inspect why values are missing and how much data is affected. Drop rows only when justified; fill with a meaningful rule or retain missingness and flag it. Validate the impact on metrics.
+python-libraries-for-analysis-pandas-and-numpy-theory-7 | Vectorization applies operations to arrays without a Python loop per element. Broadcasting combines compatible shapes by expanding dimensions of size one conceptually.
+python-libraries-for-analysis-pandas-and-numpy-theory-8 | Nullable dtypes can represent missing integers or booleans without coercing to ordinary floats. Parse dates with to_datetime, inspect NaT values and handle timezone assumptions explicitly.
+python-libraries-for-analysis-pandas-and-numpy-theory-9 | pivot requires unique index/column combinations. pivot_table can aggregate duplicate combinations using an explicit aggregation function.
+python-libraries-for-analysis-pandas-and-numpy-theory-10 | Chained indexing can operate on a temporary object. Assign with df.loc[mask, 'column'] = value, and make an explicit copy when an independent frame is needed.
+python-libraries-for-analysis-pandas-and-numpy-theory-11 | Variance measures squared spread, standard deviation is its square root in original units, and quantiles mark positions in the distribution. State whether sample or population variance is used.
 @@ Python libraries for analysis / Practical coding
-Read with read_csv, parse the date column using to_datetime(errors='coerce'), and separate rows whose parsed dates are NaT. Keep the original value for review.
-Merge on customer_id with validate='many_to_one' when customers are unique. Use indicator=True to inspect unmatched orders and compare row counts before and after.
-Calculate revenue as quantity times unit_price, extract a month period from order_date, then group by month and region and sum revenue. Check missing regions.
-Aggregate revenue by category and product, rank within category with method='dense', and keep ranks at most two. State the tie policy.
-Create a month column, then use pivot_table with month as index, region as columns, revenue as values and sum as aggfunc. Fill missing combinations only when zero is valid.
-Sort by timestamp and a stable tie breaker, then drop_duplicates on order_id keeping the latest row. Inspect conflicting records with the same timestamp.
-Inspect missingness by group, calculate a defensible group statistic such as median and fill using transform. Keep a flag for imputed values and check groups without a value.
-Convert to a numeric array and compute (x - mean) / standard deviation. When standard deviation is zero, return a documented missing result or zeros and flag the constant group.
-Aggregate to daily values, reindex to a complete daily date range and fill confirmed no-sales days with zero. Apply rolling(7) with an explicit min_periods policy.
-Aggregate by month and plot the values with labeled axes, a descriptive title and readable date ticks. Check chronological ordering and missing months.
-Use read_parquet(columns=[...]) to load needed fields. Compare df.memory_usage(deep=True).sum() with a CSV load of the same columns and dtypes; record file size separately.
+python-libraries-for-analysis-practical-coding-1 | Read with read_csv, parse the date column using to_datetime(errors='coerce'), and separate rows whose parsed dates are NaT. Keep the original value for review.
+python-libraries-for-analysis-practical-coding-2 | Merge on customer_id with validate='many_to_one' when customers are unique. Use indicator=True to inspect unmatched orders and compare row counts before and after.
+python-libraries-for-analysis-practical-coding-3 | Calculate revenue as quantity times unit_price, extract a month period from order_date, then group by month and region and sum revenue. Check missing regions.
+python-libraries-for-analysis-practical-coding-4 | Aggregate revenue by category and product, rank within category with method='dense', and keep ranks at most two. State the tie policy.
+python-libraries-for-analysis-practical-coding-5 | Create a month column, then use pivot_table with month as index, region as columns, revenue as values and sum as aggfunc. Fill missing combinations only when zero is valid.
+python-libraries-for-analysis-practical-coding-6 | Sort by timestamp and a stable tie breaker, then drop_duplicates on order_id keeping the latest row. Inspect conflicting records with the same timestamp.
+python-libraries-for-analysis-practical-coding-7 | Inspect missingness by group, calculate a defensible group statistic such as median and fill using transform. Keep a flag for imputed values and check groups without a value.
+python-libraries-for-analysis-practical-coding-8 | Convert to a numeric array and compute (x - mean) / standard deviation. When standard deviation is zero, return a documented missing result or zeros and flag the constant group.
+python-libraries-for-analysis-practical-coding-9 | Aggregate to daily values, reindex to a complete daily date range and fill confirmed no-sales days with zero. Apply rolling(7) with an explicit min_periods policy.
+python-libraries-for-analysis-practical-coding-10 | Aggregate by month and plot the values with labeled axes, a descriptive title and readable date ticks. Check chronological ordering and missing months.
+python-libraries-for-analysis-practical-coding-11 | Use read_parquet(columns=[...]) to load needed fields. Compare df.memory_usage(deep=True).sum() with a CSV load of the same columns and dtypes; record file size separately.
 @@ Python libraries for analysis / Scenario and consecutive followups
-Check value_counts on each join key and duplicated(keep=False) on the expected unique side. Use merge(validate=...) and inspect matching keys that expanded.
-Align filters, date boundaries, timezone, decimal precision, missing values and join grain. Compare row counts and intermediate totals by a small set of keys to locate the first difference.
-Count distinct completed orders per customer and region. Divide customers with at least two orders by customers with at least one, and state the observation window.
-Filter to completed orders before counting. Keep missing regions in an explicit unknown group or report exclusions and their impact on the denominator.
-Group customers by first purchase month and calculate repeat purchases over equal observation windows. Mark recent cohorts as incomplete so unequal follow-up does not bias comparison.
+python-libraries-for-analysis-scenario-and-consecutive-followups-1 | Check value_counts on each join key and duplicated(keep=False) on the expected unique side. Use merge(validate=...) and inspect matching keys that expanded.
+python-libraries-for-analysis-scenario-and-consecutive-followups-2 | Align filters, date boundaries, timezone, decimal precision, missing values and join grain. Compare row counts and intermediate totals by a small set of keys to locate the first difference.
+python-libraries-for-analysis-scenario-and-consecutive-followups-3 | Count distinct completed orders per customer and region. Divide customers with at least two orders by customers with at least one, and state the observation window.
+python-libraries-for-analysis-scenario-and-consecutive-followups-4 | Filter to completed orders before counting. Keep missing regions in an explicit unknown group or report exclusions and their impact on the denominator.
+python-libraries-for-analysis-scenario-and-consecutive-followups-5 | Group customers by first purchase month and calculate repeat purchases over equal observation windows. Mark recent cohorts as incomplete so unequal follow-up does not bias comparison.
 @@ Power BI / Theory
-A fact table stores events at a defined grain, such as an order line. Dimensions describe those events, such as product and date. Relate unique dimension keys to fact keys in a star schema.
-One-to-many has a unique key on one side. Many-to-many allows multiple matches on both sides and needs careful filter and aggregation design, often using a bridge.
-A calculated column is evaluated per row at refresh and stored. A measure is evaluated in the current filter context when a visual queries it. Use measures for totals that respond to slicers.
-Row context identifies the current row; filter context restricts the rows available to a calculation. Context transition converts row context into filter context, commonly through CALCULATE.
-CALCULATE evaluates an expression in a modified filter context. It can add or replace filters and can perform context transition.
-ALL and REMOVEFILTERS can clear filters on specified tables or columns. ALLSELECTED can retain external selections while removing visual row or column filters; verify the denominator in the actual visual.
-Import stores data in the model for fast interactive queries and requires refresh. DirectQuery sends queries to the source, so source performance and feature limits matter.
-Power Query transforms data before loading and can fold steps to the source. DAX calculates model columns, tables or measures using model context.
-Query folding translates eligible Power Query steps into source queries. Folding can reduce transferred data and refresh time. Inspect the native query or diagnostics where available.
-An active relationship propagates filters by default. An inactive relationship can be activated within a measure using USERELATIONSHIP, for example for shipping date.
-Define a role with a region filter, or map user identities to allowed regions in a security table. Test as each role and verify access in the service with appropriate viewer permissions.
-Check source and transformation time, model size, relationship cardinality and DAX complexity. Use Performance Analyzer to isolate slow visuals and inspect refresh history separately.
+power-bi-theory-1 | A fact table stores events at a defined grain, such as an order line. Dimensions describe those events, such as product and date. Relate unique dimension keys to fact keys in a star schema.
+power-bi-theory-2 | One-to-many has a unique key on one side. Many-to-many allows multiple matches on both sides and needs careful filter and aggregation design, often using a bridge.
+power-bi-theory-3 | A calculated column is evaluated per row at refresh and stored. A measure is evaluated in the current filter context when a visual queries it. Use measures for totals that respond to slicers.
+power-bi-theory-4 | Row context identifies the current row; filter context restricts the rows available to a calculation. Context transition converts row context into filter context, commonly through CALCULATE.
+power-bi-theory-5 | CALCULATE evaluates an expression in a modified filter context. It can add or replace filters and can perform context transition.
+power-bi-theory-6 | ALL and REMOVEFILTERS can clear filters on specified tables or columns. ALLSELECTED can retain external selections while removing visual row or column filters; verify the denominator in the actual visual.
+power-bi-theory-7 | Import stores data in the model for fast interactive queries and requires refresh. DirectQuery sends queries to the source, so source performance and feature limits matter.
+power-bi-theory-8 | Power Query transforms data before loading and can fold steps to the source. DAX calculates model columns, tables or measures using model context.
+power-bi-theory-9 | Query folding translates eligible Power Query steps into source queries. Folding can reduce transferred data and refresh time. Inspect the native query or diagnostics where available.
+power-bi-theory-10 | An active relationship propagates filters by default. An inactive relationship can be activated within a measure using USERELATIONSHIP, for example for shipping date.
+power-bi-theory-11 | Define a role with a region filter, or map user identities to allowed regions in a security table. Test as each role and verify access in the service with appropriate viewer permissions.
+power-bi-theory-12 | Check source and transformation time, model size, relationship cardinality and DAX complexity. Use Performance Analyzer to isolate slow visuals and inspect refresh history separately.
 @@ Power BI / Practical DAX and report tasks
-Create a date table with CALENDAR over the required date range, add year and month columns, mark it as a date table and relate Date[Date] to Orders[order_date].
-Define Revenue = SUMX(OrderItems, OrderItems[quantity] * OrderItems[unit_price]), Orders = DISTINCTCOUNT(Orders[order_id]) and AOV = DIVIDE([Revenue], [Orders]). Validate relationships and completed-order filters.
-Use Previous Month = CALCULATE([Revenue], DATEADD('Date'[Date], -1, MONTH)) and MoM = DIVIDE([Revenue] - [Previous Month], [Previous Month]). Use a continuous date table.
-Use Revenue YTD = TOTALYTD([Revenue], 'Date'[Date]) with a marked date table and an active date relationship. Check the fiscal year definition.
-Use DIVIDE([Revenue], CALCULATE([Revenue], ALLSELECTED(Region[region]))) when the intended denominator is the selected regions. Check the visual's other filters.
-With an inactive shipping-date relationship, use CALCULATE([Revenue], USERELATIONSHIP(Orders[ship_date], 'Date'[Date])). Compare with the order-date measure.
-Define cohort membership by signup month. Count distinct cohort customers active in the chosen period and divide by distinct cohort members, preserving the cohort filter. Validate against a small cohort.
-Create a detail page with Customer[customer_id] in the drillthrough field well, add relevant visuals and a back button. Test from a visual containing that key.
-In Power Query select identifier columns and choose Unpivot Other Columns. Rename Attribute and Value to Month and Target, set types and verify totals after refresh.
-Start Performance Analyzer, refresh visuals and inspect each duration. Copy the slow visual's DAX query, check model relationships and measure complexity, then retest.
+power-bi-practical-dax-and-report-tasks-1 | Create a date table with CALENDAR over the required date range, add year and month columns, mark it as a date table and relate Date[Date] to Orders[order_date].
+power-bi-practical-dax-and-report-tasks-2 | Define Revenue = SUMX(OrderItems, OrderItems[quantity] * OrderItems[unit_price]), Orders = DISTINCTCOUNT(Orders[order_id]) and AOV = DIVIDE([Revenue], [Orders]). Validate relationships and completed-order filters.
+power-bi-practical-dax-and-report-tasks-3 | Use Previous Month = CALCULATE([Revenue], DATEADD('Date'[Date], -1, MONTH)) and MoM = DIVIDE([Revenue] - [Previous Month], [Previous Month]). Use a continuous date table.
+power-bi-practical-dax-and-report-tasks-4 | Use Revenue YTD = TOTALYTD([Revenue], 'Date'[Date]) with a marked date table and an active date relationship. Check the fiscal year definition.
+power-bi-practical-dax-and-report-tasks-5 | Use DIVIDE([Revenue], CALCULATE([Revenue], ALLSELECTED(Region[region]))) when the intended denominator is the selected regions. Check the visual's other filters.
+power-bi-practical-dax-and-report-tasks-6 | With an inactive shipping-date relationship, use CALCULATE([Revenue], USERELATIONSHIP(Orders[ship_date], 'Date'[Date])). Compare with the order-date measure.
+power-bi-practical-dax-and-report-tasks-7 | Define cohort membership by signup month. Count distinct cohort customers active in the chosen period and divide by distinct cohort members, preserving the cohort filter. Validate against a small cohort.
+power-bi-practical-dax-and-report-tasks-8 | Create a detail page with Customer[customer_id] in the drillthrough field well, add relevant visuals and a back button. Test from a visual containing that key.
+power-bi-practical-dax-and-report-tasks-9 | In Power Query select identifier columns and choose Unpivot Other Columns. Rename Attribute and Value to Month and Target, set types and verify totals after refresh.
+power-bi-practical-dax-and-report-tasks-10 | Start Performance Analyzer, refresh visuals and inspect each duration. Copy the slow visual's DAX query, check model relationships and measure complexity, then retest.
 @@ Power BI / Scenario and consecutive followups
-Measures are evaluated in the total's filter context, which can differ from summing row values. Inspect the measure, especially ratios and distinct counts, and define the intended total.
-Create and test a role for each region or a dynamic identity mapping. Use View as and test representative users in the service, including users with no mapped region.
-Use a revenue measure and a date dimension, then add region and date slicers. Check totals against a trusted source and test cross-filtering.
-Keep targets as a separate fact table at month-region grain. Connect shared month and region dimensions to both facts without directly joining targets to order lines.
-Check the uniqueness of month-region keys and the relationships. Compare target totals before and after filtering, remove duplicated target rows and use shared dimensions.
+power-bi-scenario-and-consecutive-followups-1 | Measures are evaluated in the total's filter context, which can differ from summing row values. Inspect the measure, especially ratios and distinct counts, and define the intended total.
+power-bi-scenario-and-consecutive-followups-2 | Create and test a role for each region or a dynamic identity mapping. Use View as and test representative users in the service, including users with no mapped region.
+power-bi-scenario-and-consecutive-followups-3 | Use a revenue measure and a date dimension, then add region and date slicers. Check totals against a trusted source and test cross-filtering.
+power-bi-scenario-and-consecutive-followups-4 | Keep targets as a separate fact table at month-region grain. Connect shared month and region dimensions to both facts without directly joining targets to order lines.
+power-bi-scenario-and-consecutive-followups-5 | Check the uniqueness of month-region keys and the relationships. Compare target totals before and after filtering, remove duplicated target rows and use shared dimensions.
 @@ Tableau / Theory
-Dimensions typically define categories or level of detail. Measures are values that Tableau generally aggregates, such as SUM(Sales). Either can be discrete or continuous.
-Discrete fields create headers and distinct panes. Continuous fields create axes along a range. The choice affects the view layout and available formatting.
-A live connection queries the source during interaction. An extract stores a snapshot that can improve speed but needs refresh to include new data.
-Relationships combine logical tables according to the view. Joins combine rows using a join condition and can multiply them. Unions append rows with compatible fields.
-FIXED calculates at specified dimensions independently of the view's dimensions. INCLUDE adds dimensions to the view's level of detail, while EXCLUDE removes specified dimensions from it.
-Among these filters, context filters run before dimension filters, then measure filters, then table calculation filters. FIXED expressions are evaluated before ordinary dimension filters.
-Addressing determines which marks the calculation traverses; partitioning defines where it restarts. Check both when a running total or percentage changes unexpectedly.
-A parameter holds a single user-selected value that can drive a calculation. A filter restricts the records or marks included in a view.
-A group combines members into categories. A set defines a subset of members and can support dynamic membership or comparisons.
-Dashboard actions can filter, highlight or navigate based on a selection. Configure source and target sheets and test clearing the selection.
+tableau-theory-1 | Dimensions typically define categories or level of detail. Measures are values that Tableau generally aggregates, such as SUM(Sales). Either can be discrete or continuous.
+tableau-theory-2 | Discrete fields create headers and distinct panes. Continuous fields create axes along a range. The choice affects the view layout and available formatting.
+tableau-theory-3 | A live connection queries the source during interaction. An extract stores a snapshot that can improve speed but needs refresh to include new data.
+tableau-theory-4 | Relationships combine logical tables according to the view. Joins combine rows using a join condition and can multiply them. Unions append rows with compatible fields.
+tableau-theory-5 | FIXED calculates at specified dimensions independently of the view's dimensions. INCLUDE adds dimensions to the view's level of detail, while EXCLUDE removes specified dimensions from it.
+tableau-theory-6 | Among these filters, context filters run before dimension filters, then measure filters, then table calculation filters. FIXED expressions are evaluated before ordinary dimension filters.
+tableau-theory-7 | Addressing determines which marks the calculation traverses; partitioning defines where it restarts. Check both when a running total or percentage changes unexpectedly.
+tableau-theory-8 | A parameter holds a single user-selected value that can drive a calculation. A filter restricts the records or marks included in a view.
+tableau-theory-9 | A group combines members into categories. A set defines a subset of members and can support dynamic membership or comparisons.
+tableau-theory-10 | Dashboard actions can filter, highlight or navigate based on a selection. Configure source and target sheets and test clearing the selection.
 @@ Tableau / Practical dashboard tasks
-Place continuous MONTH(Order Date) on Columns and SUM(Revenue) on Rows, choose a line mark and show Region as a filter. Check date sorting and missing months.
-Use IF SUM([Revenue]) != 0 THEN SUM([Profit]) / SUM([Revenue]) END and format as a percentage. Decide how to display the resulting NULL when revenue is zero.
-Use Quick Table Calculation > Percent of Total on SUM(Sales). Set Compute Using to the intended category direction and check the effect of filters.
-Create { FIXED [Customer ID] : MIN([Order Date]) }. Inspect the result per customer and check whether date filters should affect it.
-Use a running total on SUM(Revenue) and a year-over-year percent difference table calculation. Set addressing to chronological dates and partition as needed.
-Create a string parameter with Revenue and Profit values. Use a CASE calculation returning SUM of the selected measure, and show the parameter control.
-Add a summary and detail sheet to a dashboard. Configure a filter action from summary to detail using selected fields and choose what happens on clearing.
-Rank SUM(Sales) within each region using a table calculation partitioned by region and filter ranks to five. Check ties and verify after changing the region selection.
-Apply a dimension filter before a running total and compare it with a table calculation filter that hides marks later. Inspect the addressing and partitioning.
+tableau-practical-dashboard-tasks-1 | Place continuous MONTH(Order Date) on Columns and SUM(Revenue) on Rows, choose a line mark and show Region as a filter. Check date sorting and missing months.
+tableau-practical-dashboard-tasks-2 | Use IF SUM([Revenue]) != 0 THEN SUM([Profit]) / SUM([Revenue]) END and format as a percentage. Decide how to display the resulting NULL when revenue is zero.
+tableau-practical-dashboard-tasks-3 | Use Quick Table Calculation > Percent of Total on SUM(Sales). Set Compute Using to the intended category direction and check the effect of filters.
+tableau-practical-dashboard-tasks-4 | Create { FIXED [Customer ID] : MIN([Order Date]) }. Inspect the result per customer and check whether date filters should affect it.
+tableau-practical-dashboard-tasks-5 | Use a running total on SUM(Revenue) and a year-over-year percent difference table calculation. Set addressing to chronological dates and partition as needed.
+tableau-practical-dashboard-tasks-6 | Create a string parameter with Revenue and Profit values. Use a CASE calculation returning SUM of the selected measure, and show the parameter control.
+tableau-practical-dashboard-tasks-7 | Add a summary and detail sheet to a dashboard. Configure a filter action from summary to detail using selected fields and choose what happens on clearing.
+tableau-practical-dashboard-tasks-8 | Rank SUM(Sales) within each region using a table calculation partitioned by region and filter ranks to five. Check ties and verify after changing the region selection.
+tableau-practical-dashboard-tasks-9 | Apply a dimension filter before a running total and compare it with a table calculation filter that hides marks later. Inspect the addressing and partitioning.
 @@ Tableau / Scenario and consecutive followups
-FIXED is evaluated before ordinary dimension filters. Inspect the filter order, and consider a context filter if the calculation should respond to that selection.
-Check the target table's month-region grain and the sales line grain. Use logical relationships or aggregate to a common grain before joining.
-Build a regional revenue view with date and region filters, then assemble a dashboard. Verify totals and filter application across sheets.
-Use a numeric parameter for N and a rank calculation partitioned by region. Filter to ranks at most N and test changing the selected region.
-Apply Percent of Total to the measure and set the partition. Ordinary dimension filters affect the marks available before the table calculation; table calculation filters hide marks afterward.
+tableau-scenario-and-consecutive-followups-1 | FIXED is evaluated before ordinary dimension filters. Inspect the filter order, and consider a context filter if the calculation should respond to that selection.
+tableau-scenario-and-consecutive-followups-2 | Check the target table's month-region grain and the sales line grain. Use logical relationships or aggregate to a common grain before joining.
+tableau-scenario-and-consecutive-followups-3 | Build a regional revenue view with date and region filters, then assemble a dashboard. Verify totals and filter application across sheets.
+tableau-scenario-and-consecutive-followups-4 | Use a numeric parameter for N and a rank calculation partitioned by region. Filter to ranks at most N and test changing the selected region.
+tableau-scenario-and-consecutive-followups-5 | Apply Percent of Total to the measure and set the partition. Ordinary dimension filters affect the marks available before the table calculation; table calculation filters hide marks afterward.
 @@ Excel / Theory
-XLOOKUP supports exact matching by default and can return a value from either side. VLOOKUP needs the lookup key in the first column; INDEX with MATCH separates the position and return range and works in older versions.
-A1 changes row and column when copied. $A$1 fixes both, $A1 fixes the column and A$1 fixes the row.
-SUMIFS sums a range for rows meeting all criteria. COUNTIFS counts matching rows. Criteria ranges must align in size with the relevant data.
-Use a PivotTable for interactive grouping and summarizing. Use formulas for specific calculations or when the result must update in a fixed layout.
-An Excel Table expands with new rows and gives columns names. Structured references such as Sales[Revenue] refer to the named table column.
-Check for approximate matching, unsorted data when approximate mode requires sorting, duplicate keys, text versus number differences and stray spaces.
-IFERROR replaces any error with a fallback and may hide mistakes. Use explicit checks or IFNA when only a missing lookup is expected.
-Power Query records transformations such as type changes and joins in a repeatable sequence. Refresh reruns them against the current source.
-Check ISNUMBER on the cell and inspect the formula bar or imported type. Convert using the correct locale and validate ambiguous dates.
-Define the unique key and grain, check duplicates and resolve them with a documented rule before aggregating. Reconcile row counts and totals.
+excel-theory-1 | XLOOKUP supports exact matching by default and can return a value from either side. VLOOKUP needs the lookup key in the first column; INDEX with MATCH separates the position and return range and works in older versions.
+excel-theory-2 | A1 changes row and column when copied. $A$1 fixes both, $A1 fixes the column and A$1 fixes the row.
+excel-theory-3 | SUMIFS sums a range for rows meeting all criteria. COUNTIFS counts matching rows. Criteria ranges must align in size with the relevant data.
+excel-theory-4 | Use a PivotTable for interactive grouping and summarizing. Use formulas for specific calculations or when the result must update in a fixed layout.
+excel-theory-5 | An Excel Table expands with new rows and gives columns names. Structured references such as Sales[Revenue] refer to the named table column.
+excel-theory-6 | Check for approximate matching, unsorted data when approximate mode requires sorting, duplicate keys, text versus number differences and stray spaces.
+excel-theory-7 | IFERROR replaces any error with a fallback and may hide mistakes. Use explicit checks or IFNA when only a missing lookup is expected.
+excel-theory-8 | Power Query records transformations such as type changes and joins in a repeatable sequence. Refresh reruns them against the current source.
+excel-theory-9 | Check ISNUMBER on the cell and inspect the formula bar or imported type. Convert using the correct locale and validate ambiguous dates.
+excel-theory-10 | Define the unique key and grain, check duplicates and resolve them with a documented rule before aggregating. Reconcile row counts and totals.
 @@ Excel / Practical formulas and workbook tasks
-For an Orders table, use =XLOOKUP([@product_id],Products[product_id],Products[category],"Not found"). Check that product IDs are unique and compare a few results.
-With region in H2 and month start in I2, use =SUMIFS(Sales[Revenue],Sales[Region],H2,Sales[Date],">="&I2,Sales[Date],"<"&EDATE(I2,1)). Ensure dates are real dates.
-Use =COUNTIFS(Orders[customer_id],A2,Orders[status],"Completed"). Check a customer with zero orders and one with multiple orders.
-Insert a PivotTable from the sales table, group dates by year and month, sum revenue and insert a slicer for region. Refresh and reconcile the grand total.
-Use =INDEX(B2:E5,MATCH(H2,A2:A5,0),MATCH(H3,B1:E1,0)). Test a known row and column and a missing label.
-Select the order ID column and use Conditional Formatting > Duplicate Values. Confirm that repeated IDs are actually duplicates at the intended grain.
-Use =PROPER(TRIM(CLEAN(A2))) when title case is appropriate. Inspect names with unusual capitalization and preserve the original column.
-Use Data > Get Data > From Folder, combine files with matching headers, set types and load the result. Add a test file and refresh.
-With current revenue in B3 and prior revenue in B2, use =IF(B2=0,"",(B3-B2)/B2). Decide how to display a missing prior month.
-In supported Excel versions use =SORT(UNIQUE(Orders[customer_id])). Check blanks and ensure the spill range is clear.
+excel-practical-formulas-and-workbook-tasks-1 | For an Orders table, use =XLOOKUP([@product_id],Products[product_id],Products[category],"Not found"). Check that product IDs are unique and compare a few results.
+excel-practical-formulas-and-workbook-tasks-2 | With region in H2 and month start in I2, use =SUMIFS(Sales[Revenue],Sales[Region],H2,Sales[Date],">="&I2,Sales[Date],"<"&EDATE(I2,1)). Ensure dates are real dates.
+excel-practical-formulas-and-workbook-tasks-3 | Use =COUNTIFS(Orders[customer_id],A2,Orders[status],"Completed"). Check a customer with zero orders and one with multiple orders.
+excel-practical-formulas-and-workbook-tasks-4 | Insert a PivotTable from the sales table, group dates by year and month, sum revenue and insert a slicer for region. Refresh and reconcile the grand total.
+excel-practical-formulas-and-workbook-tasks-5 | Use =INDEX(B2:E5,MATCH(H2,A2:A5,0),MATCH(H3,B1:E1,0)). Test a known row and column and a missing label.
+excel-practical-formulas-and-workbook-tasks-6 | Select the order ID column and use Conditional Formatting > Duplicate Values. Confirm that repeated IDs are actually duplicates at the intended grain.
+excel-practical-formulas-and-workbook-tasks-7 | Use =PROPER(TRIM(CLEAN(A2))) when title case is appropriate. Inspect names with unusual capitalization and preserve the original column.
+excel-practical-formulas-and-workbook-tasks-8 | Use Data > Get Data > From Folder, combine files with matching headers, set types and load the result. Add a test file and refresh.
+excel-practical-formulas-and-workbook-tasks-9 | With current revenue in B3 and prior revenue in B2, use =IF(B2=0,"",(B3-B2)/B2). Decide how to display a missing prior month.
+excel-practical-formulas-and-workbook-tasks-10 | In supported Excel versions use =SORT(UNIQUE(Orders[customer_id])). Check blanks and ensure the spill range is clear.
 @@ Excel / Scenario and consecutive followups
-Check the key's data type, spaces and duplicates with COUNTIF. Use exact match and decide which record is intended if multiple rows match.
-Inspect the PivotTable source range, confirm new rows belong to the source table, then refresh and check filters and date grouping.
-Import the three CSV files through Power Query, align column names and types, append them and build a monthly summary. Reconcile totals to each source.
-Set product codes to Text at import before any numeric conversion. Check the original CSV if zeros were already lost.
-Use a folder-based query with consistent file naming and schema checks. Add the new file, refresh all and verify the new month appears once.
+excel-scenario-and-consecutive-followups-1 | Check the key's data type, spaces and duplicates with COUNTIF. Use exact match and decide which record is intended if multiple rows match.
+excel-scenario-and-consecutive-followups-2 | Inspect the PivotTable source range, confirm new rows belong to the source table, then refresh and check filters and date grouping.
+excel-scenario-and-consecutive-followups-3 | Import the three CSV files through Power Query, align column names and types, append them and build a monthly summary. Reconcile totals to each source.
+excel-scenario-and-consecutive-followups-4 | Set product codes to Text at import before any numeric conversion. Check the original CSV if zeros were already lost.
+excel-scenario-and-consecutive-followups-5 | Use a folder-based query with consistent file naming and schema checks. Add the new file, refresh all and verify the new month appears once.
 @@ Analytics, statistics and communication / Theory
-The mean is the sum divided by count, the median is the middle ordered value, and a weighted average is sum(value times weight) divided by sum(weights). Choose weights that match the question.
-Variance is average squared deviation from the mean with a sample adjustment when appropriate. Standard deviation is the square root, in the original units.
-Outliers can shift the mean and inflate spread. Inspect the source and distribution, compare robust summaries and quantify the impact before excluding any observation.
-A confidence interval comes from a procedure that covers the true parameter at the stated rate over repeated samples under its assumptions. It expresses uncertainty in the estimate.
-Correlation describes association. Causation requires evidence that changing one factor changes the outcome. Confounders and reverse causality can explain an association.
-Selection bias occurs when inclusion differs systematically from the target population. Missingness may be completely at random, depend on observed variables, or depend on unobserved values. Investigate the mechanism.
-Statistical significance concerns evidence against a null model. Practical significance concerns whether the estimated effect is large enough to matter to the business.
-Choose a primary metric tied to the decision, such as completed purchases per eligible user. Add guardrails such as refund rate, define windows and preselect the analysis plan.
-An aggregate association can reverse within subgroups because the groups have different weights. Compare both overall and stratified results and examine the mixing variable.
-A leading indicator changes before the outcome and may predict it. A lagging indicator measures the outcome after it occurs. Validate the predictive relationship over time.
+analytics-statistics-and-communication-theory-1 | The mean is the sum divided by count, the median is the middle ordered value, and a weighted average is sum(value times weight) divided by sum(weights). Choose weights that match the question.
+analytics-statistics-and-communication-theory-2 | Variance is average squared deviation from the mean with a sample adjustment when appropriate. Standard deviation is the square root, in the original units.
+analytics-statistics-and-communication-theory-3 | Outliers can shift the mean and inflate spread. Inspect the source and distribution, compare robust summaries and quantify the impact before excluding any observation.
+analytics-statistics-and-communication-theory-4 | A confidence interval comes from a procedure that covers the true parameter at the stated rate over repeated samples under its assumptions. It expresses uncertainty in the estimate.
+analytics-statistics-and-communication-theory-5 | Correlation describes association. Causation requires evidence that changing one factor changes the outcome. Confounders and reverse causality can explain an association.
+analytics-statistics-and-communication-theory-6 | Selection bias occurs when inclusion differs systematically from the target population. Missingness may be completely at random, depend on observed variables, or depend on unobserved values. Investigate the mechanism.
+analytics-statistics-and-communication-theory-7 | Statistical significance concerns evidence against a null model. Practical significance concerns whether the estimated effect is large enough to matter to the business.
+analytics-statistics-and-communication-theory-8 | Choose a primary metric tied to the decision, such as completed purchases per eligible user. Add guardrails such as refund rate, define windows and preselect the analysis plan.
+analytics-statistics-and-communication-theory-9 | An aggregate association can reverse within subgroups because the groups have different weights. Compare both overall and stratified results and examine the mixing variable.
+analytics-statistics-and-communication-theory-10 | A leading indicator changes before the outcome and may predict it. A lagging indicator measures the outcome after it occurs. Validate the predictive relationship over time.
 @@ Analytics, statistics and communication / Senior scenarios and consecutive case rounds
-Break revenue and profit down by product, region, price, volume, discounts and costs. Reconcile gross versus net revenue and examine mix shifts and margin changes.
-Check event definitions, instrumentation versions, missing events and denominator counts against server-side records. Segment by release exposure and compare a stable control if available.
-Write down each team's event, identity, time window, timezone and exclusions. Recompute both definitions on the same data and reconcile differences by segment.
-Ask who will use it, what decision they will make, when and what action follows each outcome. Agree on a metric and prototype before building.
-Define activation as a specific first value event within a stated window. Define retention as eligible activated users returning for a qualifying event in a later window, with a clear cohort denominator.
-Deduplicate events using stable event IDs and resolve user identity rules. Track event time versus ingestion time, allow for late arrivals and reconcile counts against source logs.
-Compare cohorts at the same age and show sample sizes. Mark the new cohort as incomplete and avoid interpreting two days of activity as mature retention.
-State the observed change, its uncertainty and the likely drivers with supporting segments. Recommend a specific action and name the next metric or experiment that would test it.
+analytics-statistics-and-communication-senior-scenarios-and-consecutive-case-rounds-1 | Break revenue and profit down by product, region, price, volume, discounts and costs. Reconcile gross versus net revenue and examine mix shifts and margin changes.
+analytics-statistics-and-communication-senior-scenarios-and-consecutive-case-rounds-2 | Check event definitions, instrumentation versions, missing events and denominator counts against server-side records. Segment by release exposure and compare a stable control if available.
+analytics-statistics-and-communication-senior-scenarios-and-consecutive-case-rounds-3 | Write down each team's event, identity, time window, timezone and exclusions. Recompute both definitions on the same data and reconcile differences by segment.
+analytics-statistics-and-communication-senior-scenarios-and-consecutive-case-rounds-4 | Ask who will use it, what decision they will make, when and what action follows each outcome. Agree on a metric and prototype before building.
+analytics-statistics-and-communication-senior-scenarios-and-consecutive-case-rounds-5 | Define activation as a specific first value event within a stated window. Define retention as eligible activated users returning for a qualifying event in a later window, with a clear cohort denominator.
+analytics-statistics-and-communication-senior-scenarios-and-consecutive-case-rounds-6 | Deduplicate events using stable event IDs and resolve user identity rules. Track event time versus ingestion time, allow for late arrivals and reconcile counts against source logs.
+analytics-statistics-and-communication-senior-scenarios-and-consecutive-case-rounds-7 | Compare cohorts at the same age and show sample sizes. Mark the new cohort as incomplete and avoid interpreting two days of activity as mature retention.
+analytics-statistics-and-communication-senior-scenarios-and-consecutive-case-rounds-8 | State the observed change, its uncertainty and the likely drivers with supporting segments. Recommend a specific action and name the next metric or experiment that would test it.
 @@ Additional interview rounds / SQL depth
-Compare the business key and source event ID, timestamps and ingestion metadata. Repeated purchases may be valid when order IDs differ; deduplicate only under a documented identity rule.
-Deduplicate customer-date pairs, assign ROW_NUMBER per customer by date and group by the difference between date and row number. Each group forms a consecutive run.
-Order values with ROW_NUMBER and COUNT over the full set, then average the middle one or two rows. Filter NULLs and define how an empty set is represented.
-Conditional aggregation uses CASE inside an aggregate to produce separate columns. A pivot reshapes values into columns; exact syntax and aggregation requirements vary by database.
-Use LAG(order_date) and LAG(amount) over each customer ordered by date and order ID. The first order has no previous value.
-Deduplicate purchase dates, group consecutive dates using a date-minus-row-number key, count each island and rank lengths per customer. Specify how ties are handled.
-Count distinct purchased product IDs per customer in the category and compare with the count of eligible products in that category. Handle an empty category explicitly.
-Aggregate sales by day, join to a calendar and use LAG with seven rows only after filling all dates, or join each date to date minus seven days.
-Multiple matches can duplicate measures on either side. Inspect key frequencies, define the target grain and aggregate or use a bridge before calculating totals.
-Compare definitions, filters, timezones and grain first. Reconcile counts and totals by key, inspect mismatches and test edge cases against a trusted report.
+additional-interview-rounds-sql-depth-1 | Compare the business key and source event ID, timestamps and ingestion metadata. Repeated purchases may be valid when order IDs differ; deduplicate only under a documented identity rule.
+additional-interview-rounds-sql-depth-2 | Deduplicate customer-date pairs, assign ROW_NUMBER per customer by date and group by the difference between date and row number. Each group forms a consecutive run.
+additional-interview-rounds-sql-depth-3 | Order values with ROW_NUMBER and COUNT over the full set, then average the middle one or two rows. Filter NULLs and define how an empty set is represented.
+additional-interview-rounds-sql-depth-4 | Conditional aggregation uses CASE inside an aggregate to produce separate columns. A pivot reshapes values into columns; exact syntax and aggregation requirements vary by database.
+additional-interview-rounds-sql-depth-5 | Use LAG(order_date) and LAG(amount) over each customer ordered by date and order ID. The first order has no previous value.
+additional-interview-rounds-sql-depth-6 | Deduplicate purchase dates, group consecutive dates using a date-minus-row-number key, count each island and rank lengths per customer. Specify how ties are handled.
+additional-interview-rounds-sql-depth-7 | Count distinct purchased product IDs per customer in the category and compare with the count of eligible products in that category. Handle an empty category explicitly.
+additional-interview-rounds-sql-depth-8 | Aggregate sales by day, join to a calendar and use LAG with seven rows only after filling all dates, or join each date to date minus seven days.
+additional-interview-rounds-sql-depth-9 | Multiple matches can duplicate measures on either side. Inspect key frequencies, define the target grain and aggregate or use a bridge before calculating totals.
+additional-interview-rounds-sql-depth-10 | Compare definitions, filters, timezones and grain first. Reconcile counts and totals by key, inspect mismatches and test edge cases against a trusted report.
 @@ Additional interview rounds / Python libraries depth
-NumPy arrays use homogeneous dtypes and efficient vectorized operations. Lists can hold mixed objects and are convenient for small, irregular collections.
-For a matrix, axis=0 reduces rows to one result per column; axis=1 reduces columns to one result per row. Inspect shape before choosing an axis.
-Compare shapes from the trailing dimensions. Dimensions must match or one must be 1. For example, subtract a row vector from each row of a matrix.
-resample groups time-indexed observations into calendar bins. rolling calculates over a moving count or time window. Specify missing periods and minimum observations.
-validate checks expected merge cardinality, such as many_to_one, and raises if keys violate it. It does not guarantee every row matches.
-Convert repeated low-cardinality labels to category and compare memory_usage(deep=True). High-cardinality columns may not save memory.
-A histogram shows a numeric distribution, a box plot summarizes spread and potential outliers, and a scatter plot shows relationships between two numeric variables.
-Check source records, units and transformations. Compare the value with related fields and the distribution; retain genuine extremes and document corrections.
-Fit models and preprocessing on training data. Reserve test data for final evaluation, using time-based splits when predicting future observations.
-Leakage occurs when training uses information unavailable at prediction time or from the test set. Split before fitting transformations and check feature timestamps.
-Define cohorts by first activity week, deduplicate customer-week pairs and calculate week offsets. Count distinct customers per cohort and offset, then divide by cohort size.
-For a one-dimensional array x, use x[:, None] - x[None, :] to form pairwise differences. Check the resulting shape and memory use for large arrays.
-Aggregate revenue and order count by month, then plot each series in its own subplot with titles, axis labels and aligned dates.
-Choose a test based on design and assumptions. For independent groups, Welch's t-test can compare means without assuming equal variances; inspect distributions and report effect size and uncertainty.
+additional-interview-rounds-python-libraries-depth-1 | NumPy arrays use homogeneous dtypes and efficient vectorized operations. Lists can hold mixed objects and are convenient for small, irregular collections.
+additional-interview-rounds-python-libraries-depth-2 | For a matrix, axis=0 reduces rows to one result per column; axis=1 reduces columns to one result per row. Inspect shape before choosing an axis.
+additional-interview-rounds-python-libraries-depth-3 | Compare shapes from the trailing dimensions. Dimensions must match or one must be 1. For example, subtract a row vector from each row of a matrix.
+additional-interview-rounds-python-libraries-depth-4 | resample groups time-indexed observations into calendar bins. rolling calculates over a moving count or time window. Specify missing periods and minimum observations.
+additional-interview-rounds-python-libraries-depth-5 | validate checks expected merge cardinality, such as many_to_one, and raises if keys violate it. It does not guarantee every row matches.
+additional-interview-rounds-python-libraries-depth-6 | Convert repeated low-cardinality labels to category and compare memory_usage(deep=True). High-cardinality columns may not save memory.
+additional-interview-rounds-python-libraries-depth-7 | A histogram shows a numeric distribution, a box plot summarizes spread and potential outliers, and a scatter plot shows relationships between two numeric variables.
+additional-interview-rounds-python-libraries-depth-8 | Check source records, units and transformations. Compare the value with related fields and the distribution; retain genuine extremes and document corrections.
+additional-interview-rounds-python-libraries-depth-9 | Fit models and preprocessing on training data. Reserve test data for final evaluation, using time-based splits when predicting future observations.
+additional-interview-rounds-python-libraries-depth-10 | Leakage occurs when training uses information unavailable at prediction time or from the test set. Split before fitting transformations and check feature timestamps.
+additional-interview-rounds-python-libraries-depth-11 | Define cohorts by first activity week, deduplicate customer-week pairs and calculate week offsets. Count distinct customers per cohort and offset, then divide by cohort size.
+additional-interview-rounds-python-libraries-depth-12 | For a one-dimensional array x, use x[:, None] - x[None, :] to form pairwise differences. Check the resulting shape and memory use for large arrays.
+additional-interview-rounds-python-libraries-depth-13 | Aggregate revenue and order count by month, then plot each series in its own subplot with titles, axis labels and aligned dates.
+additional-interview-rounds-python-libraries-depth-14 | Choose a test based on design and assumptions. For independent groups, Welch's t-test can compare means without assuming equal variances; inspect distributions and report effect size and uncertainty.
 @@ Additional interview rounds / Power BI depth
-Prefer Power Query for source shaping and foldable transformations. Use a calculated table for model-dependent logic that needs DAX relationships or expressions.
-An iterator evaluates an expression for each row. A measure invoked inside it performs context transition, turning the current row into filters.
-SUM adds a single column. SUMX evaluates an expression per row, so SUMX(Items, Items[quantity] * Items[unit_price]) calculates line revenue.
-Create the needed inactive date relationship and activate it within a measure using USERELATIONSHIP in CALCULATE. Test both date roles.
-Use DIVIDE([Revenue], [Active Customers]) after defining active customers in the same date and filter context. Validate the denominator against a small sample.
-Define Prior Year = CALCULATE([Revenue], SAMEPERIODLASTYEAR('Date'[Date])) and YoY = DIVIDE([Revenue] - [Prior Year], [Prior Year]). Use a continuous date table.
-Create a report page with tooltip enabled. Add current and prior revenue and a breakdown by product, then assign it to the source visual and test region context.
-Inspect service refresh history, credentials, gateway connectivity and source paths. Compare service configuration and data source permissions with the local environment.
+additional-interview-rounds-power-bi-depth-1 | Prefer Power Query for source shaping and foldable transformations. Use a calculated table for model-dependent logic that needs DAX relationships or expressions.
+additional-interview-rounds-power-bi-depth-2 | An iterator evaluates an expression for each row. A measure invoked inside it performs context transition, turning the current row into filters.
+additional-interview-rounds-power-bi-depth-3 | SUM adds a single column. SUMX evaluates an expression per row, so SUMX(Items, Items[quantity] * Items[unit_price]) calculates line revenue.
+additional-interview-rounds-power-bi-depth-4 | Create the needed inactive date relationship and activate it within a measure using USERELATIONSHIP in CALCULATE. Test both date roles.
+additional-interview-rounds-power-bi-depth-5 | Use DIVIDE([Revenue], [Active Customers]) after defining active customers in the same date and filter context. Validate the denominator against a small sample.
+additional-interview-rounds-power-bi-depth-6 | Define Prior Year = CALCULATE([Revenue], SAMEPERIODLASTYEAR('Date'[Date])) and YoY = DIVIDE([Revenue] - [Prior Year], [Prior Year]). Use a continuous date table.
+additional-interview-rounds-power-bi-depth-7 | Create a report page with tooltip enabled. Add current and prior revenue and a breakdown by product, then assign it to the source visual and test region context.
+additional-interview-rounds-power-bi-depth-8 | Inspect service refresh history, credentials, gateway connectivity and source paths. Compare service configuration and data source permissions with the local environment.
 @@ Additional interview rounds / Tableau depth
-A row-level expression evaluates each record, such as quantity times price. An aggregate expression combines values, such as SUM(Revenue), at the view's level of detail.
-Use a table calculation for calculations over visible marks, such as a running total. Use FIXED to calculate at specified dimensions independently of the view, subject to earlier filters.
-Find each customer's first purchase with a FIXED expression, calculate months since first purchase and place cohort month and age on the axes. Color by distinct active customers divided by cohort size.
-Use WINDOW_AVG with the desired number of preceding marks. Set Compute Using to chronological date and partition by region or product as required.
-Create a filter action from the summary to the detail sheet. Choose selected fields for region and date, then test selection and clearing.
-A context filter limits the data before a top N filter is evaluated. Make the region filter a context filter when top products should be selected within that region.
+additional-interview-rounds-tableau-depth-1 | A row-level expression evaluates each record, such as quantity times price. An aggregate expression combines values, such as SUM(Revenue), at the view's level of detail.
+additional-interview-rounds-tableau-depth-2 | Use a table calculation for calculations over visible marks, such as a running total. Use FIXED to calculate at specified dimensions independently of the view, subject to earlier filters.
+additional-interview-rounds-tableau-depth-3 | Find each customer's first purchase with a FIXED expression, calculate months since first purchase and place cohort month and age on the axes. Color by distinct active customers divided by cohort size.
+additional-interview-rounds-tableau-depth-4 | Use WINDOW_AVG with the desired number of preceding marks. Set Compute Using to chronological date and partition by region or product as required.
+additional-interview-rounds-tableau-depth-5 | Create a filter action from the summary to the detail sheet. Choose selected fields for region and date, then test selection and clearing.
+additional-interview-rounds-tableau-depth-6 | A context filter limits the data before a top N filter is evaluated. Make the region filter a context filter when top products should be selected within that region.
 @@ Additional interview rounds / Excel depth
-FILTER returns rows meeting a condition, UNIQUE removes duplicates and SORT orders the result. Combine them for a dynamic list of distinct matching customers.
-Locate hardcoded constants using Go To Special > Constants and inspect formulas and named ranges. Move assumptions to labeled input cells and test their effects.
-Use XLOOKUP(1,(A2:A100=H2)*(B2:B100=H3),C2:C100,"Not found"). Test a match, no match and duplicates; XLOOKUP returns the first match.
-Select identifier columns in Power Query and choose Unpivot Other Columns. Rename Attribute and Value, convert month and amount types, and check totals.
-List distinct order IDs, look up each side's amount with XLOOKUP and flag missing IDs or unequal values. Verify duplicate keys before comparing.
-Set price and demand as input cells and calculate revenue as their product. Use a two-variable Data Table where available and compare scenarios against the baseline.
+additional-interview-rounds-excel-depth-1 | FILTER returns rows meeting a condition, UNIQUE removes duplicates and SORT orders the result. Combine them for a dynamic list of distinct matching customers.
+additional-interview-rounds-excel-depth-2 | Locate hardcoded constants using Go To Special > Constants and inspect formulas and named ranges. Move assumptions to labeled input cells and test their effects.
+additional-interview-rounds-excel-depth-3 | Use XLOOKUP(1,(A2:A100=H2)*(B2:B100=H3),C2:C100,"Not found"). Test a match, no match and duplicates; XLOOKUP returns the first match.
+additional-interview-rounds-excel-depth-4 | Select identifier columns in Power Query and choose Unpivot Other Columns. Rename Attribute and Value, convert month and amount types, and check totals.
+additional-interview-rounds-excel-depth-5 | List distinct order IDs, look up each side's amount with XLOOKUP and flag missing IDs or unequal values. Verify duplicate keys before comparing.
+additional-interview-rounds-excel-depth-6 | Set price and demand as input cells and calculate revenue as their product. Use a two-variable Data Table where available and compare scenarios against the baseline.
 @@ Additional interview rounds / Senior cross tool case
-Define recognized revenue and currency, an active subscriber's eligible dates, and churn as an agreed cancellation or nonrenewal event. Specify the monthly denominator and refund treatment.
-Aggregate subscriptions to customer-month first, retaining subscription counts and revenue. Define whether a customer with one remaining subscription is churned and validate multi-subscription examples.
-Check duplicate customer-month keys and reindex against an expected month calendar. Report missing periods, duplicate counts and totals before and after correction.
-Use cohort and region dimensions with a customer-month fact. Define whether the denominator is the original cohort or active customers and ensure the selected region filters both consistently.
-Align reporting dates, refund recognition and exchange-rate rules. Reconcile by month and currency with a bridge of timing and conversion differences, then inspect unmatched records.
-Compare exposed and unexposed groups while checking mix, seasonality and other changes. Propose a randomized pricing test with a primary revenue metric, churn guardrail and adequate observation window.
+additional-interview-rounds-senior-cross-tool-case-1 | Define recognized revenue and currency, an active subscriber's eligible dates, and churn as an agreed cancellation or nonrenewal event. Specify the monthly denominator and refund treatment.
+additional-interview-rounds-senior-cross-tool-case-2 | Aggregate subscriptions to customer-month first, retaining subscription counts and revenue. Define whether a customer with one remaining subscription is churned and validate multi-subscription examples.
+additional-interview-rounds-senior-cross-tool-case-3 | Check duplicate customer-month keys and reindex against an expected month calendar. Report missing periods, duplicate counts and totals before and after correction.
+additional-interview-rounds-senior-cross-tool-case-4 | Use cohort and region dimensions with a customer-month fact. Define whether the denominator is the original cohort or active customers and ensure the selected region filters both consistently.
+additional-interview-rounds-senior-cross-tool-case-5 | Align reporting dates, refund recognition and exchange-rate rules. Reconcile by month and currency with a bridge of timing and conversion differences, then inspect unmatched records.
+additional-interview-rounds-senior-cross-tool-case-6 | Compare exposed and unexposed groups while checking mix, seasonality and other changes. Propose a randomized pricing test with a primary revenue metric, churn guardrail and adequate observation window.

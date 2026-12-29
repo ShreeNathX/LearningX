@@ -125,7 +125,7 @@ export function saveCode(problemId, language, code) {
 export function getSavedCode(problemId, language) {
   if (!problemId) return null;
   const data = loadUserData();
-  return data.savedCode[`${problemId}_${language}`] || null;
+  return data.savedCode[`${problemId}_${language}`] ?? null;
 }
 
 export function saveNote(problemId, note) {

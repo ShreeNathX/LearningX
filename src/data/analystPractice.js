@@ -2,8 +2,8 @@ import bankText from '../../docs/data-analyst-interview-bank.md?raw';
 import answerText from './analystAnswerBank.txt?raw';
 import { parseAnalystBank } from './analystBankParser';
 import { dataAnalystQuestions } from './dataAnalystQuestions';
-import { sqlExercises, pythonExercises } from './analystExercises';
 import { referenceExamples } from './analystReferenceExamples';
+import { compilerLinks } from './analystCompilerData';
 
 const legacyTopics = {
   Statistics: 'Analytics, statistics and communication',
@@ -26,8 +26,14 @@ export const analystPractice = [
     answer: question.answer,
     followUp: question.followUp,
   })),
-].map((question) => ({
-  ...question,
-  exercise: sqlExercises[question.id] || pythonExercises[question.id],
-  reference: referenceExamples[question.id],
-}));
+].map((question) => {
+  const compilerId = compilerLinks[question.id];
+  const writtenExercise = question.type === 'Practical' && !compilerId;
+  return {
+    ...question,
+    type: writtenExercise ? 'Theory' : question.type,
+    writtenExercise,
+    compilerId,
+    reference: referenceExamples[question.id],
+  };
+});

@@ -260,7 +260,7 @@ export function ConsoleOutput({
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-slate-200">
-                        Case {tc.testIndex || idx + 1}
+                        {tc.hidden ? 'Hidden case ' : 'Case '}{tc.testIndex || idx + 1}
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
@@ -273,7 +273,7 @@ export function ConsoleOutput({
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-300">
+                    {!tc.hidden && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-300">
                       {tc.input !== undefined && (
                         <div className="bg-slate-900/80 p-2 rounded-lg border border-slate-800">
                           <span className="text-slate-500 block text-[10px] uppercase font-sans">
@@ -308,7 +308,7 @@ export function ConsoleOutput({
                             : tc.error || 'None'}
                         </span>
                       </div>
-                    </div>
+                    </div>}
                   </div>
                 ))}
               </div>

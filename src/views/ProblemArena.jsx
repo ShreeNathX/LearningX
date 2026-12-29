@@ -53,10 +53,7 @@ export function ProblemArena({
 }) {
   const isSql = problem.track === 'sql';
 
-  // Active language: 'python' | 'sql'
-  const [activeLanguage, setActiveLanguage] = useState(
-    isSql ? 'sql' : 'python'
-  );
+  const activeLanguage = isSql ? 'sql' : 'python';
 
   // Editor code state
   const [code, setCode] = useState('');
@@ -66,6 +63,7 @@ export function ProblemArena({
   const [showSolution, setShowSolution] = useState(false);
   const [userNote, setUserNote] = useState('');
   const [copiedSolution, setCopiedSolution] = useState(false);
+  const [copyWarning, setCopyWarning] = useState('');
   const [schemaTables, setSchemaTables] = useState([]);
   const [consoleTab, setConsoleTab] = useState('tests');
   const [storageWarning, setStorageWarning] = useState('');
@@ -88,7 +86,7 @@ export function ProblemArena({
   // Current problem indexing
   const currentIndex = allProblems.findIndex((p) => p.id === problem.id);
   const prevProblem = currentIndex > 0 ? allProblems[currentIndex - 1] : null;
-  const nextProblem = currentIndex < allProblems.length - 1 ? allProblems[currentIndex + 1] : null;
+  const nextProblem = currentIndex >= 0 && currentIndex < allProblems.length - 1 ? allProblems[currentIndex + 1] : null;
 
   const isSolved = !!userData.solved?.[problem.id];
   const isStarred = (userData.starred || []).includes(problem.id);
@@ -105,7 +103,7 @@ export function ProblemArena({
   useEffect(() => {
     const lang = isSql ? 'sql' : activeLanguage;
     const saved = getSavedCode(problem.id, lang);
-    if (saved) {
+    if (saved !== null) {
       setCode(normalizeEditorComments(saved));
     } else {
       if (isSql) {
@@ -253,8 +251,8 @@ export function ProblemArena({
       } else {
         // Run provides fast feedback; Submit verifies every stored case.
         const allTests = problem.testCases || [];
-        const testsToRun = isSubmit ? allTests : allTests.slice(0, Math.min(2, allTests.length));
-        res = await runPythonCode(code, testsToRun, getEntryPoint());
+        const testsToRun = isSubmit ? allTests : allTests.filter((test) => !test.hidden).slice(0, 2);
+        res = await runPythonCode(code, testsToRun, getEntryPoint(), problem.packages || []);
         res.testScope = isSubmit ? 'Full suite' : `Quick check: ${testsToRun.length} case${testsToRun.length === 1 ? '' : 's'}`;
       }
 
@@ -308,10 +306,16 @@ export function ProblemArena({
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [executeCode]);
 
-  const copySolutionText = (text, label) => {
-    navigator.clipboard.writeText(text);
-    setCopiedSolution(label);
-    setTimeout(() => setCopiedSolution(false), 2000);
+  const copySolutionText = async (text, label) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyWarning('');
+      setCopiedSolution(label);
+      setTimeout(() => setCopiedSolution(false), 2000);
+    } catch {
+      setCopiedSolution(false);
+      setCopyWarning('Could not copy the solution. Select the code and copy it manually.');
+    }
   };
 
   // Editor options
@@ -628,7 +632,8 @@ export function ProblemArena({
                           </button>
                         </div>
 
-                        {getReferenceSolutions(problem).map(({ label, code }) => (
+                          {copyWarning && <p role="alert" className="text-xs text-amber-300">{copyWarning}</p>}
+                          {getReferenceSolutions(problem).map(({ label, code }) => (
                           <section key={label} className="space-y-2">
                             <h4 className="text-sm font-semibold text-slate-200">{label}</h4>
                             <div className="relative border border-slate-800 rounded-xl overflow-hidden bg-slate-950">
