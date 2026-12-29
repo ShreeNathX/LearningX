@@ -107,7 +107,7 @@ function compareSqlResults(actual, expected, expectedQuery) {
   if (actual.columns.length !== expected.columns.length) {
     return { passed: false, reason: 'Column count mismatch. Expected ' + expected.columns.length + ' columns (' + expected.columns.join(', ') + '), got ' + actual.columns.length + ' columns (' + actual.columns.join(', ') + ').' };
   }
-  if (actual.columns.some((column, index) => column !== expected.columns[index])) {
+  if (actual.columns.some((column, index) => column.toLowerCase() !== expected.columns[index].toLowerCase())) {
     return { passed: false, reason: 'Column name mismatch. Expected: ' + expected.columns.join(', ') + '. Got: ' + actual.columns.join(', ') + '.' };
   }
   if (actual.values.length !== expected.values.length) {

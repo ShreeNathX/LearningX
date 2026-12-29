@@ -11,6 +11,7 @@ import { getPracticeHint } from './practiceHints.js';
 import { getQuestionTopic } from './questionCategories.js';
 import { getSqlPresentation, projectSqlExample } from './sqlPresentation.js';
 import { getPythonHintKeywords } from './pythonHintKeywords.js';
+import { getGuidedHints } from './guidedHints.js';
 
 function createOnlySchema(schemaSql) {
   return schemaSql.split(';')
@@ -57,7 +58,7 @@ export const allQuestions = [
         .replace(/[^.!?]*\balias(?:es)?\b[^.!?]*[.!?]?/gi, '')
         .trim(),
       displaySchema: schema,
-      hints,
+      hints: getGuidedHints(question, hints, hint),
       examples: question.examples.map((example) => ({
         ...example,
         input: projectSqlExample(example.input, schema)
@@ -69,5 +70,5 @@ export const allQuestions = [
     topic,
     hints: hint ? [hint] : question.hints
   };
-  return { ...prepared, hints: getPythonHintKeywords(prepared) };
+  return { ...prepared, hints: getGuidedHints(question, getPythonHintKeywords(prepared), hint) };
 });

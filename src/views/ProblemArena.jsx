@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Editor from '@monaco-editor/react';
 import { normalizeEditorComments } from '../utils/editorComments';
 import { registerPracticeSuggestions } from '../utils/editorSuggestions';
+import { getReferenceSolutions } from '../data/solutionPresentation';
 import { TRACKS } from '../data/categories';
 import confetti from 'canvas-confetti';
 import { 
@@ -307,9 +308,9 @@ export function ProblemArena({
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [executeCode]);
 
-  const copySolutionText = (text) => {
+  const copySolutionText = (text, label) => {
     navigator.clipboard.writeText(text);
-    setCopiedSolution(true);
+    setCopiedSolution(label);
     setTimeout(() => setCopiedSolution(false), 2000);
   };
 
@@ -627,28 +628,18 @@ export function ProblemArena({
                           </button>
                         </div>
 
-                        {/* Solution code */}
-                        <div className="relative border border-slate-800 rounded-xl overflow-hidden bg-slate-950">
-                          <button
-                            onClick={() => {
-                              const solText = isSql 
-                                ? problem.solution 
-                                : problem.solution?.[activeLanguage] || problem.solution?.python || '';
-                              copySolutionText(solText);
-                            }}
-                            className="absolute top-2 right-2 p-1.5 rounded-md bg-slate-800 text-slate-300 hover:text-white text-xs flex items-center gap-1 z-10"
-                            title="Copy Solution"
-                          >
-                            {copiedSolution ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                          </button>
-
-                          <pre className="p-4 text-xs font-mono text-slate-200 overflow-x-auto whitespace-pre-wrap">
-                            {isSql
-                              ? problem.solution
-                              : problem.solution?.python || 'Solution available in Python.'}
-                          </pre>
-                        </div>
-
+                        {getReferenceSolutions(problem).map(({ label, code }) => (
+                          <section key={label} className="space-y-2">
+                            <h4 className="text-sm font-semibold text-slate-200">{label}</h4>
+                            <div className="relative border border-slate-800 rounded-xl overflow-hidden bg-slate-950">
+                              <button onClick={() => copySolutionText(code, label)}
+                                className="absolute top-2 right-2 p-1.5 rounded-md bg-slate-800 text-slate-300 hover:text-white z-10" title={"Copy " + label}>
+                                {copiedSolution === label ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                              </button>
+                              <pre className="p-4 pr-10 text-xs font-mono text-slate-200 overflow-x-auto whitespace-pre">{code}</pre>
+                            </div>
+                          </section>
+                        ))}
                         {/* Solution Explanation */}
                         {problem.solution?.explanation && (
                           <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 space-y-1">
