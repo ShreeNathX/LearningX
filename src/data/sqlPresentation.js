@@ -1,3 +1,5 @@
+import { getExtraColumns, extraColumnSql } from './sqlPracticeColumns.js';
+
 const keywordPatterns = [
   'DENSE_RANK', 'ROW_NUMBER', 'RANK', 'LAG', 'LEAD', 'OVER',
   'PARTITION BY', 'ORDER BY', 'GROUP BY', 'HAVING', 'LEFT JOIN',
@@ -48,30 +50,12 @@ export function getSqlPresentation(question) {
   const specific = keywords.filter((word) => word !== 'SELECT');
   const hints = [(specific.length ? specific.slice(0, 4) : keywords.slice(0, 1)).join(', ')]
     .filter(Boolean).map((words) => 'Keywords: ' + words);
-  const allColumns = /\bSELECT\s+(?:\w+\.)?\*/i.test(sql);
-  const schema = readTableDefinitions(question.schemaSql).filter((table) => hasWord(table.table))
-    .map((table) => {
-      const columns = table.columns.filter((column) => allColumns || hasWord(column.split(/\s+/)[0]));
-      return { ...table, columns: columns.length ? columns : table.columns.slice(0, 1) };
-    });
-  return { schema, hints };
-}
-
-export function projectSqlExample(input, schema) {
-  if (!input) return input;
-  if (!schema.length) return 'No input tables required.';
-  return input.split(/\n\s*\n/).flatMap((block) => {
-    const lines = block.split('\n');
-    const match = /^Table:\s*(.+)$/i.exec(lines[0].trim());
-    if (!match) return [];
-    const table = schema.find((item) => item.table.toLowerCase() === match[1].trim().toLowerCase());
-    if (!table || !lines[1]) return [];
-    const split = (line) => line.trim().replace(/^\||\|$/g, '').split('|').map((part) => part.trim());
-    const headers = split(lines[1]);
-    const indices = headers.map((name, index) => table.columns.some((column) =>
-      column.split(/\s+/)[0].toLowerCase() === name.toLowerCase()) ? index : -1).filter((index) => index >= 0);
-    if (!indices.length) return [];
-    const format = (cells) => '| ' + indices.map((index) => cells[index] ?? '').join(' | ') + ' |';
-    return [[lines[0], format(headers), ...lines.slice(2).filter((line) => line.trim()).map((line) => format(split(line)))].join('\n')];
-  }).join('\n\n') || input;
+  const tables = readTableDefinitions(question.schemaSql).filter((table) => hasWord(table.table));
+  const additions = tables.map((table) => ({ table: table.table, columns: getExtraColumns(table) }));
+  const schema = tables.map((table, index) => ({
+    ...table,
+    columns: [...table.columns, ...additions[index].columns.map((column) => column.name + ' ' + column.type)],
+  }));
+  const extraSql = additions.map(({ table, columns }) => extraColumnSql(table, columns)).filter(Boolean).join('\n');
+  return { schema, hints, extraSql };
 }

@@ -155,3 +155,6 @@ await writeFile(resolve('src/data/sqlTestCases.js'),
   'const fixtureIds = ' + JSON.stringify(fixtureIds, null, 2) + ';\n' +
   'export const sqlTestCases = Object.fromEntries(Object.entries(fixtureIds).map(([id, fixture]) => [id, fixtures[fixture]]));\n');
 console.log('Generated examples and three test cases for ' + questions.length + ' SQL challenges.');
+
+// Include the practice columns in the displayed examples.
+await import('./generate_practice_sql_examples.mjs');

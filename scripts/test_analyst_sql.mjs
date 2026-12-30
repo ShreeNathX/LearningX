@@ -28,8 +28,10 @@ const departmentDb = createPracticeDatabase(SQL, departmentQuestion.schemaSql, d
 try {
   const actual = readWorkerResult(departmentDb, 'SELECT * FROM Employees WHERE department_id NOT IN (101, 102);');
   const expected = readWorkerResult(departmentDb, departmentQuestion.expectedQuery);
-  assert.deepEqual(actual.columns, ['employee_name', 'department_id']);
-  assert.equal(compareSqlResults(actual, expected, departmentQuestion.expectedQuery).passed, true);
+  const selected = readWorkerResult(departmentDb, 'SELECT employee_name, department_id FROM Employees WHERE department_id NOT IN (101, 102);');
+  assert.deepEqual(actual.columns, ['employee_id', 'employee_name', 'salary', 'department_id', 'hire_date', 'manager_id']);
+  assert.equal(compareSqlResults(actual, expected, departmentQuestion.expectedQuery).passed, false);
+  assert.equal(compareSqlResults(selected, expected, departmentQuestion.expectedQuery).passed, true);
 } finally {
   departmentDb.close();
 }
@@ -44,9 +46,17 @@ for (const question of questions) {
       const originalExpected = readWorkerResult(original, question.expectedQuery);
       db = createPracticeDatabase(SQL, test.schemaSql, question.displaySchema);
       for (const table of question.displaySchema) {
+        assert.ok(table.columns.length >= 3, table.table + ' needs at least three columns');
         const name = '"' + table.table.replaceAll('"', '""') + '"';
         const columns = readWorkerResult(db, 'SELECT * FROM ' + name).columns;
         assert.deepEqual(columns, table.columns.map((column) => column.split(/\s+/)[0]));
+        if (index === 0) {
+          const block = question.examples[0].input.split(/\n\s*\n/).find((part) =>
+            part.split('\n')[0] === 'Table: ' + table.table);
+          assert.ok(block, 'Missing example table ' + table.table);
+          const headers = block.split('\n')[1].split('|').map((cell) => cell.trim()).filter(Boolean);
+          assert.deepEqual(headers, columns, 'Example columns differ for ' + table.table);
+        }
       }
       const expected = readWorkerResult(db, question.expectedQuery);
       if (!originalExpected || !expected || !compareSqlResults(expected, originalExpected, question.expectedQuery).passed) {

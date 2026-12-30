@@ -9,7 +9,7 @@ import { sqlExamples } from './sqlExamples.js';
 import { sqlTestCases } from './sqlTestCases.js';
 import { getPracticeHint } from './practiceHints.js';
 import { getQuestionTopic } from './questionCategories.js';
-import { getSqlPresentation, projectSqlExample } from './sqlPresentation.js';
+import { getSqlPresentation } from './sqlPresentation.js';
 import { getPythonHintKeywords } from './pythonHintKeywords.js';
 import { getGuidedHints } from './guidedHints.js';
 import { analystCompilerSqlQuestions, analystCompilerPythonQuestions } from './analystCompilerQuestions.js';
@@ -52,7 +52,8 @@ export const allQuestions = [
   const hint = getPracticeHint(question.id);
   const topic = getQuestionTopic(question);
   if (question.track === 'sql') {
-    const { schema, hints } = getSqlPresentation({ ...question, topic });
+    const { schema, hints, extraSql } = getSqlPresentation({ ...question, topic });
+    const withColumns = (sql) => [sql, extraSql].filter(Boolean).join('\n\n');
     return {
       ...question,
       topic,
@@ -61,11 +62,10 @@ export const allQuestions = [
         .replace(/[^.!?]*\balias(?:es)?\b[^.!?]*[.!?]?/gi, '')
         .trim(),
       displaySchema: schema,
+      schemaSql: withColumns(question.schemaSql),
+      sqlTestCases: question.sqlTestCases.map((test) => ({ ...test, schemaSql: withColumns(test.schemaSql) })),
       hints: getGuidedHints(question, hints, hint),
-      examples: question.examples.map((example) => ({
-        ...example,
-        input: projectSqlExample(example.input, schema)
-      }))
+      examples: [sqlExamples[question.id] || question.examples[0]]
     };
   }
   const prepared = {
