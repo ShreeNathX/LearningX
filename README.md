@@ -4,6 +4,10 @@ LearningX is a frontend-only coding interview practice platform for Python, data
 
 [https://ShreeNathX.github.io/LearningX/](https://ShreeNathX.github.io/LearningX/)
 
+## Credits
+
+The idea and project direction came from the LearningX creator. OpenAI Codex implemented the platform to help learners practice coding interview questions.
+
 ## Features
 
 - 205 curated Python, DSA, and SQL challenges
