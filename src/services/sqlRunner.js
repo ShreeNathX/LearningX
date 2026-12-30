@@ -1,7 +1,9 @@
+import { createPracticeDatabase } from '../utils/sqlDatabase.js';
+
 const LOAD_TIMEOUT_MS = 30000;
 const SQL_TIMEOUT_MS = 5000;
 
-export function executeSqlQuery(userQuery, schemaSql, expectedQuery, resultQuery = '', testCases = []) {
+export function executeSqlQuery(userQuery, schemaSql, expectedQuery, resultQuery = '', testCases = [], displaySchema) {
   const startTime = performance.now();
   if (!userQuery?.trim()) {
     return Promise.resolve(failure('SQL editor is empty. Please enter your SQL query.', startTime));
@@ -30,7 +32,7 @@ export function executeSqlQuery(userQuery, schemaSql, expectedQuery, resultQuery
         finish(data.result);
       };
       sqlWorker.onerror = () => finish(failure('The SQL worker stopped unexpectedly. Please try again.', startTime));
-      sqlWorker.postMessage({ userQuery, schemaSql, expectedQuery, resultQuery, testCases });
+      sqlWorker.postMessage({ userQuery, schemaSql, expectedQuery, resultQuery, testCases, displaySchema });
     } catch (error) {
       finish(failure(`Unable to start the SQL worker: ${error?.message || error}`, startTime));
     }
@@ -49,13 +51,12 @@ function failure(error, startTime) {
   };
 }
 
-export async function getTablesData(schemaSql) {
+export async function getTablesData(schemaSql, displaySchema) {
   if (!schemaSql) return [];
   let db = null;
   try {
     const SQL = await getSqlInstance();
-    db = new SQL.Database();
-    db.run(schemaSql);
+    db = createPracticeDatabase(SQL, schemaSql, displaySchema);
     const tablesRes = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';");
     if (!tablesRes?.length) return [];
     return tablesRes[0].values.map(([tableName]) => {

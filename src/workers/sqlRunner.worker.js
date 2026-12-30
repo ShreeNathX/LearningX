@@ -1,4 +1,5 @@
 import { readFirstResult, compareSqlResults } from '../utils/sqlResults.js';
+import { createPracticeDatabase } from '../utils/sqlDatabase.js';
 import initSqlJs from 'sql.js';
 import sqlWasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 
@@ -22,8 +23,7 @@ self.onmessage = async ({ data }) => {
   for (const [index, testCase] of testCases.entries()) {
     let db;
     try {
-      db = new SQL.Database();
-      if (testCase.schemaSql?.trim()) db.run(testCase.schemaSql);
+      db = createPracticeDatabase(SQL, testCase.schemaSql, data.displaySchema);
       const expectedResult = readFirstResult(db, data.expectedQuery || '');
       if (!expectedResult) throw new Error('This challenge has no valid reference result, so the query cannot be graded.');
 

@@ -34,7 +34,8 @@ function readTableDefinitions(schemaSql) {
 }
 
 export function getSqlPresentation(question) {
-  const sql = sqlTokens(question.solution || question.expectedQuery);
+  // Grading and mutation checks can reference columns outside the solution.
+  const sql = sqlTokens([question.solution, question.expectedQuery, question.resultQuery].filter(Boolean).join('\n'));
   const hasWord = (word) => new RegExp('\\b' + word.replace(/\s+/g, '\\s+') + '\\b', 'i').test(sql);
   const keywords = keywordPatterns.filter(hasWord);
   const topicKeyword = {

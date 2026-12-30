@@ -121,20 +121,9 @@ export function ProblemArena({
     // If SQL, preload schema tables
     if (isSql && problem.schemaSql) {
       let active = true;
-      getTablesData(problem.schemaSql)
+      getTablesData(problem.schemaSql, problem.displaySchema)
         .then((tables) => {
-          if (active) {
-            const visible = tables.filter((table) => problem.displaySchema?.some((item) =>
-              item.table.toLowerCase() === table.name.toLowerCase()
-            )).map((table) => {
-              const definition = problem.displaySchema.find((item) => item.table.toLowerCase() === table.name.toLowerCase());
-              const indices = table.columns.map((column, index) => definition.columns.some((item) =>
-                item.split(/\s+/)[0].toLowerCase() === column.toLowerCase()
-              ) ? index : -1).filter((index) => index >= 0);
-              return { ...table, columns: indices.map((index) => table.columns[index]), rows: table.rows.map((row) => indices.map((index) => row[index])) };
-            });
-            setSchemaTables(visible);
-          }
+          if (active) setSchemaTables(tables);
         })
         .catch((err) => {
           console.warn('Failed to preload SQL schema tables:', err);
@@ -243,7 +232,7 @@ export function ProblemArena({
         const testCases = isSubmit
           ? problem.sqlTestCases
           : problem.sqlTestCases?.slice(0, 1);
-        res = await executeSqlQuery(code, problem.schemaSql, problem.expectedQuery, problem.resultQuery, testCases);
+        res = await executeSqlQuery(code, problem.schemaSql, problem.expectedQuery, problem.resultQuery, testCases, problem.displaySchema);
         const hiddenCount = testCases?.filter((testCase) => testCase.hidden).length || 0;
         res.testScope = isSubmit
           ? (testCases?.length || 1) + ' SQL test cases (' + hiddenCount + ' hidden)'
